@@ -893,4 +893,405 @@ function scoreAdult(factors, listings, conds, dur, sev, recs, doc, tx, prior, at
   var dd=durMap[dur]||[0,50,'?','fnu']; score+=dd[0]; factors.push({n:'Duration',p:dd[1],v:dd[2],d:dd[3]});
 
   var sevMap={mild:[-15,20,'Mild limitations rarely approved','fnn'],mod:[5,55,'Must prove inability to work','fnu'],severe:[18,80,'Severe - strongly favorable','fp']};
-  var sv=sevMap[sev]||[0,50,'?','fnu']; score+=sv[0]; factors.
+  var sv=sevMap[sev]||[0,50,'?','fnu']; score+=sv[0]; factors.push({n:'Severity',p:sv[1],v:sv[2],d:sv[3]});
+
+  // CANCER
+  if(conds.indexOf('cancer')>=0){
+    var ct=gs('dd_ca_t'),cs=gv('dd_ca_stage'),cm2=gv('dd_ca_mets'),ctx=gv('dd_ca_tx');
+    var CALTYPES=['panc','gbm','ibc','eso','gb','sclc','meso','adrenal'];
+    if(CALTYPES.indexOf(ct)>=0){score+=28;cal=true;listings.push({pos:true,title:'CAL - '+ct.toUpperCase()+' (Approved ~10 Days)',body:'This cancer is on SSAs Compassionate Allowance list. Applications typically approved within 10-14 days. Submit pathology reports and staging records immediately.'});}
+    else if(cm2==='dist'){score+=20;listings.push({pos:true,title:'Listing 13.00 Met - Distant Metastasis',body:'Cancer spread to distant organs (bone, liver, lung, brain) meets Listing 13.00 for virtually all cancer types. Imaging and oncology records are essential.'});}
+    else if(cs==='meta'||cs==='reg'){score+=12;listings.push({pos:true,title:'Likely Listing 13.00 - Stage III/IV',body:'Stage III-IV cancer likely meets listing criteria. Specific listing depends on cancer type and documented spread.'});}
+    else if(ctx==='palliative'){score+=18;listings.push({pos:true,title:'Palliative / Terminal - Priority Processing',body:'Palliative care documentation indicates end-stage disease and strongly supports expedited approval.'});}
+    else if(ctx==='recur'){score+=10;listings.push({pos:true,title:'Recurrent Cancer - Listing Review',body:'Recurrence after treatment often qualifies. Document with pathology or PET/CT scan results.'});}
+    else{listings.push({pos:false,title:'Cancer - Stage Dependent',body:'Early-stage or localized cancer may not meet a listing. SSA will evaluate treatment side effects and functional limitations via RFC.'});}
+  }
+
+  // MENTAL HEALTH (ADULT)
+  if(conds.indexOf('mh')>=0){
+    var doms=['und','int','con','adp'].map(function(d){return gv('mh_'+d);});
+    var ext=doms.filter(function(d){return d==='extreme';}).length;
+    var mrkd=doms.filter(function(d){return d==='marked';}).length;
+    if(ext>=1){score+=18;listings.push({pos:true,title:'Listing 12.00 Met - Extreme Limitation in 1 Domain',body:'Extreme limitation in at least one Paragraph B domain meets Listing 12.00 when documented by a treating psychiatrist or psychologist.'});}
+    else if(mrkd>=2){score+=14;listings.push({pos:true,title:'Listing 12.00 Met - Marked in 2 Domains',body:'Two or more marked Paragraph B limitations satisfy Listing 12.00. A formal Psychiatric RFC from your treating provider is critical.'});}
+    else if(mrkd===1){score+=5;listings.push({pos:false,title:'Mental Health - One Marked Domain (Borderline)',body:'One marked domain does not meet Listing 12.00 alone. A Mental RFC showing inability to sustain full-time competitive work is the primary strategy.'});}
+    else{listings.push({pos:false,title:'Mental Health - Domains Below Listing Threshold',body:'Mild or moderate domains do not meet Listing 12.00. Focus on documenting how symptoms prevent sustained employment via Mental RFC.'});}
+    factors.push({n:'Mental Health Domains',p:ext>=1||mrkd>=2?78:mrkd===1?50:25,v:ext>=1?'Extreme domain - Listing met':mrkd>=2?'Two marked - Listing met':'Below listing threshold',d:ext>=1||mrkd>=2?'fp':'fnn'});
+    if(gv('dd_mh_hosp')==='multi')score+=6;
+  }
+
+  // MSK
+  if(conds.indexOf('msk')>=0){
+    var mw=gv('dd_msk_w'),mn=gv('dd_msk_n'),ms=gv('dd_msk_s');
+    if(mw==='no'&&mn==='doc'){score+=15;listings.push({pos:true,title:'Strong Listing 1.15/1.18 Match',body:'Inability to ambulate with documented nerve compression/motor loss strongly supports Listing 1.15 or 1.18.'});}
+    else if(mw==='no'){score+=10;listings.push({pos:true,title:'Possible Listing 1.00 - Cannot Ambulate Effectively',body:'Inability to ambulate may meet listing. Nerve compression documentation would strengthen the finding.'});}
+    else if(ms==='failed'){score+=8;listings.push({pos:false,title:'Post-Surgical Failure - RFC Basis',body:'Failed surgery with persistent limitations is a strong RFC foundation. Document all surgical notes and continued restrictions.'});}
+    else{listings.push({pos:false,title:'Musculoskeletal - RFC Primary Path',body:'Without inability to ambulate or documented nerve damage, listing criteria are hard to meet. A detailed physician RFC is your primary strategy.'});}
+  }
+
+  // CARDIOVASCULAR
+  if(conds.indexOf('cv')>=0){
+    var ef=gv('dd_cv_ef'),ex=gv('dd_cv_ex');
+    if(ef==='vlow'){score+=18;listings.push({pos:true,title:'Listing 4.02 Met - EF 30% or Below',body:'Ejection fraction of 30% or below meets Listing 4.02 for chronic heart failure. Ensure echocardiogram and cardiology records are in your file.'});}
+    else if(ef==='low'&&(ex==='rest'||ex==='min')){score+=12;listings.push({pos:true,title:'Likely Listing 4.02 - Low EF + Severe Symptoms',body:'EF 31-40% with rest or minimal exertion symptoms likely meets or equals Listing 4.02. NYHA Class III-IV cardiologist statement is critical.'});}
+    else if(ex==='rest'||ex==='min'){score+=8;listings.push({pos:false,title:'Cardiac - Strong RFC Basis',body:'Symptoms at rest or minimal exertion support a sedentary RFC. Vocational grid may favor approval even without Listing 4.00.'});}
+    else{listings.push({pos:false,title:'Cardiac - Listing Not Met',body:'Without very low EF or severe exertional limitations, Listing 4.00 is difficult. RFC and vocational analysis are the primary path.'});}
+  }
+
+  // NEUROLOGICAL
+  if(conds.indexOf('neuro')>=0){
+    var nt=gv('dd_nr_t'),nd=gv('dd_nr_d'),nz=gv('dd_sz');
+    if(nt==='als'||nt==='hunt'){score+=30;cal=true;listings.push({pos:true,title:'CAL - '+nt.toUpperCase(),body:nt.toUpperCase()+' is a Compassionate Allowance condition. Typical approval within 10-14 days with proper specialist documentation.'});}
+    else if(nd==='all3'){score+=15;listings.push({pos:true,title:'Strong Listing 11.00 - Multiple Deficit Types',body:'Motor, cognitive, and sensory deficits together strongly support listing-level severity under Listing 11.00.'});}
+    else if(nt==='epil'&&nz==='wk'){score+=12;listings.push({pos:true,title:'Listing 11.02 - Frequent Seizures',body:'Weekly seizures despite medication meets Listing 11.02. Document seizure logs, medication trials, and witness statements.'});}
+    else if(nd==='two'){score+=8;listings.push({pos:false,title:'Neurological - Two Deficit Types',body:'Two deficit types are significant but may not meet listing alone. Specialist documentation of severity is critical.'});}
+    else{listings.push({pos:false,title:'Neurological - Severity Documentation Needed',body:'Functional deficits persisting 3+ months must be documented. A neurologists RFC and imaging records are the foundation.'});}
+  }
+
+  // RESPIRATORY
+  if(conds.indexOf('resp')>=0){
+    var rf=gv('dd_rsp_f'),ro=gv('dd_rsp_o'),rt=gv('dd_rsp_t');
+    if(rt==='cf')cal=true;
+    if(rf==='vlow'){score+=15;listings.push({pos:true,title:'Listing 3.02 Met - FEV1 40% or Below',body:'FEV1 at or below 40% predicted meets Listing 3.02A. Pulmonologist spirometry results are required.'});}
+    else if(ro==='cont'){score+=10;listings.push({pos:true,title:'Continuous O2 - Strong Listing Support',body:'Continuous oxygen requirement strongly supports listing-level impairment. Ensure prescription and usage are documented.'});}
+    else{listings.push({pos:false,title:'Respiratory - FEV1 Testing Recommended',body:'Without documented FEV1 below threshold, listing criteria are hard to meet. A pulmonologist spirometry test is the first step.'});}
+  }
+
+  // KIDNEY
+  if(conds.indexOf('kidney')>=0){
+    var ks=gv('dd_kd_s');
+    if(ks==='dial'){score+=20;listings.push({pos:true,title:'Listing 6.03 Met - On Dialysis (Automatic)',body:'Chronic dialysis automatically meets Listing 6.03. Approval rates for dialysis patients are among the highest.'});}
+    else if(ks==='ckd5'){score+=12;listings.push({pos:true,title:'Possible Listing 6.05 - CKD Stage 4-5',body:'GFR below 30 with complications may meet Listing 6.05. Lab value trends and nephrology records are essential.'});}
+    else{listings.push({pos:false,title:'Kidney - Build RFC with Complication Evidence',body:'CKD Stage 3 without dialysis typically does not meet listings. RFC documenting fatigue and functional limitations is the strategy.'});}
+  }
+
+  // DIABETES
+  if(conds.indexOf('dm')>=0){
+    var comps=gc('dd_dm_c');
+    if(comps.length>=3){score+=10;listings.push({pos:true,title:'Diabetes - Multiple Severe Complications',body:comps.length+' diabetic complications documented. Multiple severe complications can qualify through companion listings or RFC.'});}
+    else if(comps.length>=1){score+=4;listings.push({pos:false,title:'Diabetes - Some Complications',body:'One or two complications may not be sufficient alone but can combine with RFC limitations.'});}
+    else{listings.push({pos:false,title:'Diabetes - No Complications Documented',body:'Diabetes without documented complications is very unlikely to qualify alone.'});}
+  }
+
+  // HIV
+  if(conds.indexOf('hiv')>=0){
+    var hs=gv('dd_hiv_s'),ho=gv('dd_hiv_o');
+    if(hs==='aids'||ho==='yes'){score+=20;listings.push({pos:true,title:'Listing 14.11 - AIDS / Opportunistic Infection',body:'AIDS diagnosis (CD4 below 200) or documented OI meets Listing 14.11B. Infectious disease records are required.'});}
+    else{listings.push({pos:false,title:'HIV+ Controlled - RFC Analysis Needed',body:'Controlled HIV without AIDS or OI does not meet a listing. Functional limitations from side effects can support an RFC.'});}
+  }
+
+  // LUPUS
+  if(conds.indexOf('lupus')>=0){
+    var lo=gc('dd_lup_org'),lf=gv('dd_lup_f');
+    if(lo.length>=2&&lf==='freq'){score+=15;listings.push({pos:true,title:'Listing 14.02 - Multi-System + Frequent Flares',body:'SLE affecting two or more systems with frequent flares meets Listing 14.02A. Rheumatology records are required.'});}
+    else if(lo.indexOf('kid_lup')>=0||lo.indexOf('neu_lup')>=0){score+=10;listings.push({pos:true,title:'Possible Listing 14.02 - Severe Organ Involvement',body:'Kidney or neurological lupus involvement may meet listing criteria. Specialist documentation is needed.'});}
+    else{listings.push({pos:false,title:'Lupus - Document All Systems',body:'Less severe lupus requires strong RFC evidence. Rheumatology records documenting all affected systems are critical.'});}
+  }
+
+  // VISION
+  if(conds.indexOf('vision')>=0){
+    if(gv('dd_vis_a')==='blind'){score+=20;listings.push({pos:true,title:'Listing 2.02 - Legal Blindness',body:'20/200 or worse in better eye meets Listing 2.02. Note: statutory blindness SGA is higher (~$2,590/mo).'});}
+    else{listings.push({pos:false,title:'Vision - Below Listing Threshold',body:'Vision better than 20/200 does not meet Listing 2.02. Functional limitations can support an RFC.'});}
+  }
+
+  // HEARING
+  if(conds.indexOf('hearing')>=0){
+    var hl=gv('dd_hr_l'),hi=gv('dd_hr_i');
+    if(hl==='prof'){score+=15;listings.push({pos:true,title:'Listing 2.10 - Profound Hearing Loss',body:'Profound hearing loss (90 dB or above) meets Listing 2.10A. Formal audiological test results are required.'});}
+    else if(hi==='yes'){score+=8;listings.push({pos:false,title:'Cochlear Implant - Listing 2.11',body:'Cochlear implant recipients get a 1-year automatic disability period under Listing 2.11.'});}
+    else{listings.push({pos:false,title:'Hearing - Below Listing Threshold',body:'Below profound level. Document how hearing loss affects job functions for RFC purposes.'});}
+  }
+
+  // INTELLECTUAL
+  if(conds.indexOf('id')>=0){
+    var iq=gv('dd_id_iq'),io=gv('dd_id_on');
+    if((iq==='u60'||iq==='6170')&&io==='yes'){score+=20;listings.push({pos:true,title:'Listing 12.05B Met - IQ 70 or Below + Onset Before 22',body:'Documented IQ of 70 or below with onset before age 22 meets Listing 12.05B. Include early developmental and school records.'});}
+    else if(iq==='u60'||iq==='6170'){score+=10;listings.push({pos:false,title:'Low IQ - Onset Before 22 Must Be Established',body:'Low IQ documented but onset before age 22 must also be proven via school or early medical records.'});}
+    else{listings.push({pos:false,title:'Intellectual - IQ Testing Needed',body:'Without IQ test showing 70 or below, Listing 12.05 cannot be met. Request neuropsychological testing.'});}
+  }
+
+  // STROKE
+  if(conds.indexOf('stroke')>=0){
+    var st=gv('dd_str_t'),sd=gv('dd_str_d');
+    if(st==='anox'||sd==='sev'){score+=20;cal=true;listings.push({pos:true,title:'Listing 11.04 + Possible CAL',body:'Severe persistent deficits from stroke or anoxic injury with inability to communicate or ambulate meets Listing 11.04 and may qualify for CAL.'});}
+    else if(sd==='mod7'){score+=10;listings.push({pos:true,title:'Possible Listing 11.04 - Moderate Deficits',body:'Moderate deficits at 3+ months post-stroke may meet Listing 11.04. Neurology notes and imaging are essential.'});}
+    else{listings.push({pos:false,title:'Stroke - Deficits Must Persist',body:'Improving or minimal deficits are unlikely to meet listing. RFC and cognitive/functional analysis are primary.'});}
+  }
+
+  // PAIN
+  if(conds.indexOf('pain')>=0){
+    if(gv('dd_pn_o')==='strong'&&gv('dd_pn_t')==='u1')score+=10;
+    else if(gv('dd_pn_o')==='none')score-=8;
+    listings.push({pos:false,title:'Chronic Pain - RFC-Based Claim',body:'No Blue Book listing. Objective evidence, consistent treatment, and a detailed physician RFC are the foundation. Sit/stand tolerance and medication side effects are critical to document.'});
+  }
+
+  // FIBROMYALGIA
+  if(conds.indexOf('fibro')>=0){
+    var fdc=gv('dd_fb_dx'),fcr=gv('dd_fb_cr'),fco=gc('dd_fb_co');
+    if(fdc==='rheum'&&fcr==='yes'&&fco.length>=3){score+=10;listings.push({pos:true,title:'Strong Fibromyalgia Claim - SSR 12-2p',body:'Rheumatologist-confirmed fibromyalgia meeting ACR criteria with 3+ co-occurring symptoms is the strongest possible claim under SSA Ruling 12-2p.'});}
+    else{listings.push({pos:false,title:'Fibromyalgia - Documentation Critical',body:'Requires consistent rheumatology care, ACR criteria documentation, and co-occurring symptom records.'});}
+  }
+
+  // WORK TYPE
+  var wp=50,wv='Vocational expert analysis needed',wd='fnu';
+  if(wtype==='heavy'&&trans==='no'){score+=8;wp=75;wv='Heavy worker, no transferable skills - favorable';wd='fp';}
+  else if(wtype==='sed'&&trans==='yes'){score-=10;wp=25;wv='Sedentary skills - SSA may find you can work';wd='fnn';}
+  factors.push({n:'Work / Transferability',p:wp,v:wv,d:wd});
+
+  var recMap={extensive:[12,85,'Extensive records - critical asset','fp'],some:[4,55,'Build more documentation','fnu'],limited:[-8,30,'Limited - significant weakness','fnn'],none:[-18,10,'No records - very difficult','fnn']};
+  var rd=recMap[recs]||[0,50,'?','fnu']; score+=rd[0]; factors.push({n:'Medical Records',p:rd[1],v:rd[2],d:rd[3]});
+  var docMap={explicit:[10,85,'Explicit statement - very valuable','fp'],implied:[4,55,'Get a formal RFC from your doctor','fnu'],no:[-5,30,'No support is a weakness','fnn']};
+  var dod=docMap[doc]||[0,50,'?','fnu']; score+=dod[0]; factors.push({n:"Doctor Opinion",p:dod[1],v:dod[2],d:dod[3]});
+  if(tx==='regular')score+=6; else if(tx==='no')score-=10;
+  var attMap={yes:[8,80,'Represented - win ~60% more often','fp'],no:[-3,35,'Consider hiring - no upfront cost','fnn'],maybe:[0,50,'Most work on contingency','fnu']};
+  var atd=attMap[att]||[0,50,'?','fnu']; score+=atd[0]; factors.push({n:'Attorney',p:atd[1],v:atd[2],d:atd[3]});
+  if(cal)score=Math.max(score,82);
+  return {s:score,cal:cal};
+}
+
+function scoreChild(factors, listings, conds, dur, sev, recs, doc, tx, prior, att) {
+  var score = 40;
+  var ci=gv('cincome'),cs=gv('cschool'),iep=gv('ciep');
+
+  if(ci==='high'){score-=30;factors.push({n:'Household Income',p:5,v:'Higher income - likely exceeds SSI limits',d:'fnn'});}
+  else if(ci==='mod'){score-=8;factors.push({n:'Household Income',p:45,v:'Borderline - SSI may apply',d:'fnu'});}
+  else{score+=5;factors.push({n:'Household Income',p:80,v:'Low income - likely meets SSI financial criteria',d:'fp'});}
+
+  if(iep==='iep'){score+=10;factors.push({n:'IEP / School Plan',p:85,v:'IEP is powerful evidence of functional limitation',d:'fp'});}
+  else if(iep==='p504'){score+=5;factors.push({n:'504 Plan',p:60,v:'504 plan supports functional limitations',d:'fnu'});}
+  else if(iep==='no'){factors.push({n:'No School Plan',p:30,v:'Absence of IEP is a weakness - obtain school records',d:'fnn'});}
+
+  var durMap={u6:[-20,10,'12-month rule not met','fnn'],'6to12':[-5,45,'Must establish 12-month expectation','fnn'],o12:[5,65,'Meets duration requirement','fp'],o24:[10,80,'Long-term - favorable','fp']};
+  var dd=durMap[dur]||[0,50,'?','fnu']; score+=dd[0]; factors.push({n:'Duration',p:dd[1],v:dd[2],d:dd[3]});
+  var sevMap={mild:[-15,20,'Mild rarely qualifies','fnn'],mod:[5,55,'Must show marked domain limitation','fnu'],severe:[18,80,'Severe - strongly favorable','fp']};
+  var sv=sevMap[sev]||[0,50,'?','fnu']; score+=sv[0]; factors.push({n:'Severity',p:sv[1],v:sv[2],d:sv[3]});
+
+  // SIX DOMAIN SCORING
+  var dvals=['cd1','cd2','cd3','cd4','cd5','cd6'].map(function(n){return gv(n);});
+  var dlabs=['Acquiring/Using Info','Attending/Completing Tasks','Interacting with Others','Moving/Manipulating Objects','Caring for Self','Health and Physical Well-Being'];
+  var ext=dvals.filter(function(v){return v==='extreme';}).length;
+  var mrkd=dvals.filter(function(v){return v==='marked';}).length;
+  var modct=dvals.filter(function(v){return v==='mod';}).length;
+
+  if(ext>=1){
+    var extIdx=dvals.indexOf('extreme');
+    score+=22;
+    listings.push({pos:true,title:'Child Listing Met - Extreme Limitation in Domain '+dlabs[extIdx],body:'Extreme limitation in this domain satisfies the functional equivalence standard (20 CFR 416.926a). Document thoroughly with treating provider notes and school records.'});
+  } else if(mrkd>=2){
+    var mDoms=dlabs.filter(function(_,i){return dvals[i]==='marked';});
+    score+=18;
+    listings.push({pos:true,title:'Child Listing Met - Marked in 2 of 6 Domains',body:'Marked limitations in '+mDoms.join(' and ')+' satisfies the functional equivalence standard. SSA needs documentation from treating physicians, teachers, and therapists.'});
+  } else if(mrkd===1){
+    score+=6;
+    listings.push({pos:false,title:'Child - One Marked Domain (Need 2 Marked or 1 Extreme)',body:'One marked domain does not meet the standard. The child needs a second marked domain OR extreme limitation in one domain. Focus on documenting additional domains more thoroughly.'});
+  } else if(modct>=3){
+    score+=3;
+    listings.push({pos:false,title:'Child - Multiple Moderate Domains',body:'Three or more moderate domains may indicate greater severity than documented. Get comprehensive evaluations from specialists and teachers to determine if limitations are truly "marked."'});
+  } else {
+    listings.push({pos:false,title:'Child - Functional Domains Below Standard',body:'Current domain ratings do not meet the marked/extreme standard. A comprehensive evaluation by a pediatric specialist, school psychologist, or therapist may reveal more severe limitations.'});
+  }
+
+  var dPct=ext>=1?85:mrkd>=2?78:mrkd===1?45:modct>=3?35:20;
+  var dVerdict=ext>=1?'Extreme in 1 domain - standard met':mrkd>=2?'Marked in 2 domains - standard met':mrkd===1?'Only 1 marked - need 2 marked or 1 extreme':modct>=3?'Multiple moderate - borderline':'Below functional standard';
+  factors.push({n:'6-Domain Analysis',p:dPct,v:dVerdict,d:ext>=1||mrkd>=2?'fp':mrkd===1||modct>=3?'fnu':'fnn'});
+
+  // CHILD CONDITION SCORING
+  if(conds.indexOf('c_autism')>=0){
+    var al=gv('dd_au_l'),av=gv('dd_au_v'),aa=gv('dd_au_a');
+    if(al==='l3'){score+=18;listings.push({pos:true,title:'Autism Level 3 - Listing 112.10 Likely Met',body:'ASD Level 3 with very substantial support needs typically meets Listing 112.10 or functional equivalence. Developmental pediatrician and school evaluation records are essential.'});}
+    else if(al==='l2'){score+=10;listings.push({pos:false,title:'Autism Level 2 - Borderline Listing',body:'Level 2 ASD may meet functional equivalence if domain limitations are properly documented. Behavioral therapy records, school IEP, and developmental evaluations are needed.'});}
+    else{listings.push({pos:false,title:'Autism Level 1 - Functional Analysis Required',body:'Level 1 ASD rarely meets listing criteria alone. Domain limitations must be comprehensively documented.'});}
+    if(av==='nonv')score+=8; if(aa==='none')score+=6;
+  }
+  if(conds.indexOf('c_adhd')>=0){
+    var as2=gv('dd_ad_s'),am=gv('dd_ad_m');
+    if(as2==='fail'&&am==='ineff'){score+=14;listings.push({pos:true,title:'ADHD - Strong Listing 112.11 Case',body:'Failing academically despite medication trials with proper domain limitations can meet Listing 112.11 or functional equivalence.'});}
+    else if(as2==='sig'){score+=8;listings.push({pos:false,title:'ADHD - Significant School Impact',body:'Significant academic impact supports the claim but domain limitations must be marked or extreme. A neuropsychological evaluation is highly recommended.'});}
+    else{listings.push({pos:false,title:'ADHD - Functional Documentation Needed',body:'ADHD claims depend heavily on documented functional limitations. School records, teacher statements, and consistent specialist treatment are required.'});}
+  }
+  if(conds.indexOf('c_id')>=0){
+    var ci_iq=gv('dd_cid_iq'),ci_ad=gv('dd_cid_ad');
+    if((ci_iq==='u60'||ci_iq==='6170')&&(ci_ad==='sev'||ci_ad==='mod')){score+=20;listings.push({pos:true,title:'Listing 112.05 - Intellectual Disability',body:'Documented IQ of 70 or below with significant adaptive functioning deficits meets Listing 112.05. Psychological testing and adaptive behavior assessments are required.'});}
+    else if(ci_iq==='u60'||ci_iq==='6170'){score+=12;listings.push({pos:false,title:'Child Intellectual - Adaptive Testing Needed',body:'Low IQ is documented but adaptive behavior testing (Vineland, ABAS) is needed to complete the listing.'});}
+    else{listings.push({pos:false,title:'Child Intellectual - Testing Required',body:'Without formal IQ testing showing 70 or below, listing cannot be met. Request neuropsychological testing.'});}
+  }
+  if(conds.indexOf('c_cp')>=0){
+    var cm2=gv('dd_cp_m'),cw2=gv('dd_cp_w');
+    if(cm2==='quad'||cw2==='non'){score+=20;listings.push({pos:true,title:'Listing 111.07 - Cerebral Palsy (Severe)',body:'Quadriplegia or non-ambulatory status with CP typically meets Listing 111.07. Neurological imaging and medical records are essential.'});}
+    else{listings.push({pos:false,title:'Cerebral Palsy - Document Functional Limits',body:'Less severe CP requires careful domain-by-domain documentation. PT, OT, and speech therapy evaluations are critical.'});}
+  }
+  if(conds.indexOf('c_epil')>=0){
+    var ef2=gv('dd_ep_f');
+    if(ef2==='mo_plus'){score+=16;listings.push({pos:true,title:'Listing 111.02 - Frequent Tonic-Clonic Seizures',body:'Monthly or more tonic-clonic seizures despite anticonvulsant medication meets Listing 111.02A. Seizure logs and neurology records are required.'});}
+    else if(ef2==='wkly'){score+=12;listings.push({pos:true,title:'Listing 111.02 - Frequent Focal Seizures',body:'Weekly focal seizures despite treatment may meet Listing 111.02B.'});}
+    else{listings.push({pos:false,title:'Epilepsy - Frequency Documentation Key',body:'Less frequent seizures may not meet listing. Document safety restrictions and school impact.'});}
+  }
+  if(conds.indexOf('c_cancer')>=0){
+    var ccs=gv('dd_cca_s'),cct=gv('dd_cca_tx');
+    if(ccs==='meta'||ccs==='relap'){score+=25;listings.push({pos:true,title:'Listing 113.00 - Childhood Cancer (Stage IV / Relapsed)',body:'Metastatic or relapsed childhood cancer typically meets Listing 113.00. Oncology records and pathology reports are required.'});}
+    else if(cct==='bmt'){score+=20;listings.push({pos:true,title:'Bone Marrow Transplant - Listing 113.00',body:'Children undergoing bone marrow or stem cell transplant qualify for a 12-month disability period. Apply immediately.'});}
+    else if(cct==='chemo_c'){score+=14;listings.push({pos:true,title:'Active Chemotherapy - Listing 113.00',body:'Active chemotherapy for childhood cancer may meet Listing 113.00 depending on cancer type and functional impact.'});}
+    else{listings.push({pos:false,title:'Childhood Cancer - Stage Dependent',body:'Early-stage cancer in remission may not meet listing. Document treatment side effects and functional limitations.'});}
+  }
+  if(conds.indexOf('c_heart')>=0){
+    var chs=gv('dd_ch_s');
+    if(chs==='unrep'){score+=15;listings.push({pos:true,title:'Listing 104.00 - Unrepaired Cardiac Defect',body:'Unrepaired congenital heart defect with functional limitations may meet Listing 104.00. Cardiology records are required.'});}
+    else if(chs==='rep_lim'){score+=10;listings.push({pos:false,title:'Repaired Heart - Residual Limitations',body:'Repaired defect with significant residual limitations. Document exercise tolerance, growth, and school restrictions.'});}
+    else{listings.push({pos:false,title:'Cardiac - Functional Documentation Needed',body:'Well-repaired defects typically do not meet listing alone. Document any functional limitations on the childs activities.'});}
+  }
+  if(conds.indexOf('c_resp')>=0){
+    var crh=gv('dd_cr_h'),crt=gv('dd_cr_t');
+    if(crt==='cf_c')score+=10;
+    if(crh==='p3'){score+=14;listings.push({pos:true,title:'Childhood Respiratory - Frequent Hospitalizations',body:'Three or more respiratory hospitalizations in one year strongly supports listing-level severity under Listing 103.00.'});}
+    else if(crh==='p12'){score+=8;listings.push({pos:false,title:'Respiratory - Some Hospitalizations',body:'One or two hospitalizations support the claim but may not meet listing alone. Document FEV1 values and school absences.'});}
+    else{listings.push({pos:false,title:'Respiratory - Document Functional Impact',body:'Without hospitalizations, document medication burden, activity restrictions, and pulmonologist records.'});}
+  }
+  if(conds.indexOf('c_mh')>=0){
+    var cmhd=['cmh_und','cmh_int','cmh_con','cmh_adp'].map(function(d){return gv(d);});
+    var cmhe=cmhd.filter(function(d){return d==='extreme';}).length;
+    var cmhm=cmhd.filter(function(d){return d==='marked';}).length;
+    if(cmhe>=1){score+=16;listings.push({pos:true,title:'Listing 112.00 - Extreme Mental Health Domain',body:'Extreme limitation in a Paragraph B domain meets Listing 112.00 for children. Treating psychiatrist or psychologist documentation is required.'});}
+    else if(cmhm>=2){score+=12;listings.push({pos:true,title:'Listing 112.00 - Two Marked Mental Health Domains',body:'Two marked Paragraph B limitations satisfy Listing 112.00 for childhood mental health.'});}
+    else{listings.push({pos:false,title:'Child Mental Health - Document Domain Severity',body:'Current domain ratings do not meet listing. A comprehensive child psychiatric evaluation may reveal greater severity.'});}
+  }
+  if(conds.indexOf('c_sickle')>=0){
+    var scf=gv('dd_sc_f'),sct=gv('dd_sc_t');
+    if(scf==='p3'){score+=18;listings.push({pos:true,title:'Listing 107.05 - Sickle Cell (Frequent Crises)',body:'Three or more painful crises requiring IV treatment in one year meets Listing 107.05C. Hospital records are required.'});}
+    else if(sct==='ss'&&scf==='p12'){score+=10;listings.push({pos:false,title:'Sickle Cell - Borderline',body:'Hemoglobin SS with one or two crises is borderline. Document complications (acute chest syndrome, stroke, organ damage) thoroughly.'});}
+    else{listings.push({pos:false,title:'Sickle Cell - Document Complications',body:'Document all complications, hospitalizations, and chronic organ damage. Hematology specialist records are essential.'});}
+  }
+  if(conds.indexOf('c_prem')>=0){
+    var prg=gv('dd_pr_g'),prw=gv('dd_pr_w'),pro=gv('dd_pr_o');
+    if(prg==='u28'&&prw==='u1200'){score+=20;listings.push({pos:true,title:'Listing 100.04 - Extreme Prematurity',body:'Birth before 28 weeks at under 1,200g with ongoing impairments meets Listing 100.04. NICU records and current developmental evaluations are essential.'});}
+    else if(pro==='multi'){score+=12;listings.push({pos:false,title:'Prematurity - Multiple Ongoing Impairments',body:'Multiple ongoing impairments from prematurity can cumulatively meet functional equivalence. Compile records from all specialists.'});}
+    else{listings.push({pos:false,title:'Prematurity - Document Ongoing Effects',body:'Document all lasting impairments with current specialist records.'});}
+  }
+  if(conds.indexOf('c_vision')>=0){
+    if(gv('dd_cv2_a')==='blind'){score+=20;listings.push({pos:true,title:'Listing 102.02 - Legal Blindness (Child)',body:'20/200 or worse in better eye meets Listing 102.02 for children.'});}
+    else{listings.push({pos:false,title:'Vision - Below Listing Threshold',body:'Vision better than 20/200 does not meet listing. Document functional limitations from partial vision loss.'});}
+  }
+  if(conds.indexOf('c_hear')>=0){
+    if(gv('dd_ch2_l')==='prof'){score+=15;listings.push({pos:true,title:'Listing 102.10 - Profound Hearing Loss (Child)',body:'Profound hearing loss (90 dB or above) meets Listing 102.10. Formal audiological test results are required.'});}
+    else{listings.push({pos:false,title:'Hearing - Below Listing Threshold',body:'Below profound level. Document how hearing loss affects communication and development.'});}
+  }
+  if(conds.indexOf('c_kidney')>=0){
+    var cks=gv('dd_ck_s');
+    if(cks==='dial'){score+=20;listings.push({pos:true,title:'Listing 106.00 - Dialysis (Automatic, Child)',body:'Child on chronic dialysis automatically meets Listing 106.00.'});}
+    else if(cks==='ckd5'){score+=12;listings.push({pos:false,title:'CKD Stage 4-5 - May Meet Listing 106',body:'Severe pediatric CKD with complications may meet listing criteria. Nephrology records are essential.'});}
+    else{listings.push({pos:false,title:'Kidney - Document Functional Impact',body:'Less severe kidney disease requires RFC evidence documenting fatigue, dialysis schedule impact, and growth effects.'});}
+  }
+  if(conds.indexOf('c_msk')>=0){
+    var cmob=gv('dd_cm_m');
+    if(cmob==='non'){score+=15;listings.push({pos:true,title:'Listing 101.00 - Severe Musculoskeletal (Child)',body:'Non-ambulatory status with musculoskeletal condition may meet Listing 101.00. Document medical records and therapy evaluations.'});}
+    else{listings.push({pos:false,title:'Child Musculoskeletal - Document Domain Limits',body:'Document functional limitations across domains with PT, OT, and specialist records.'});}
+  }
+
+  var recMap={extensive:[12,85,'Comprehensive records - critical asset','fp'],some:[4,55,'Build more documentation','fnu'],limited:[-8,30,'Limited - significant weakness','fnn'],none:[-18,10,'No records - very difficult','fnn']};
+  var rd=recMap[recs]||[0,50,'?','fnu']; score+=rd[0]; factors.push({n:'Medical Records',p:rd[1],v:rd[2],d:rd[3]});
+  var docMap={explicit:[10,85,'Explicit physician statement - critical','fp'],implied:[4,55,'Get a formal evaluation from specialist','fnu'],no:[-5,30,'No physician support is a weakness','fnn']};
+  var dod=docMap[doc]||[0,50,'?','fnu']; score+=dod[0]; factors.push({n:'Physician Opinion',p:dod[1],v:dod[2],d:dod[3]});
+  if(tx==='regular')score+=6; else if(tx==='no')score-=10;
+  var attMap={yes:[8,80,'Represented - win significantly more often','fp'],no:[-3,35,'Consider a disability attorney - no upfront cost','fnn'],maybe:[0,50,'Most work on contingency','fnu']};
+  var atd=attMap[att]||[0,50,'?','fnu']; score+=atd[0]; factors.push({n:'Attorney',p:atd[1],v:atd[2],d:atd[3]});
+  return score;
+}
+
+function showResults(score, factors, listings, calOk) {
+  for(var i=1;i<=TOT;i++) document.getElementById('step'+i).classList.remove('active');
+  for(var i=1;i<=TOT;i++){
+    var sc=document.getElementById('sc'+i); sc.className='sc done'; sc.innerHTML='&#10003;';
+    if(i<TOT) document.getElementById('sl'+i).className='sli done';
+  }
+  document.getElementById('sc6').className='sc active'; document.getElementById('sc6').innerHTML='6';
+  document.getElementById('res').style.display='block';
+
+  setTimeout(function(){
+    document.getElementById('gpct').textContent = score+'%';
+    document.getElementById('gneedle').style.transform = 'translateX(-50%) rotate('+(-90+(score/100)*180)+'deg)';
+    var col = score<35?'#c0392b':score<55?'#d68910':'#1e8c4e';
+    var gf = document.getElementById('gf');
+    gf.style.background = 'conic-gradient('+col+' '+Math.round(score*1.8)+'deg, transparent 0deg)';
+    gf.style.opacity = '.25';
+  },100);
+
+  document.getElementById('glb').textContent = window._isChild ? 'Child SSI Approval Probability' : 'Adult SSDI/SSI Approval Probability';
+  var vb = document.getElementById('vbdg');
+  if(calOk){vb.textContent='CAL - Expedited Review Likely';vb.className='vb vh';}
+  else if(score<35){vb.textContent='Challenging - Build Your Case';vb.className='vb vl';}
+  else if(score<55){vb.textContent='Possible - Needs Strengthening';vb.className='vb vmo';}
+  else{vb.textContent='Favorable - Strong Claim';vb.className='vb vh';}
+
+  var lc = document.getElementById('lout');
+  lc.innerHTML = listings.length ? listings.map(function(l){
+    return '<div class="'+(l.pos?'lm':'lx')+'"><h4>'+l.title+'</h4><p>'+l.body+'</p></div>';
+  }).join('') : '<div class="lx"><h4>No Listing Match Found</h4><p>Evaluation will proceed through functional analysis. Build strong physician documentation of functional limitations.</p></div>';
+
+  var cmap = {fp:'#2ecc71',fnn:'#e74c3c',fnu:'#c9a84c'};
+  document.getElementById('fout').innerHTML = factors.map(function(f){
+    return '<div class="fi"><div class="fn">'+f.n+'</div><div class="ft"><div class="fb" style="width:'+f.p+'%;background:'+cmap[f.d]+';"></div></div><div class="fv '+f.d+'">'+f.v+'</div></div>';
+  }).join('');
+
+  var steps = [];
+  var isChild=window._isChild, recs2=gv('recs'), att2=gv('att'), prior2=gv('prior'), wrk=gv('working');
+  if(!isChild&&wrk==='above') steps.push({t:'Stop or Reduce Work Immediately',d:'Earning above SGA ($1,550/mo) virtually disqualifies SSDI. This is the single most important action.'});
+  if(calOk) steps.push({t:'Apply Immediately - CAL Eligible',d:'Your condition qualifies for Compassionate Allowance. Apply today at ssa.gov or call 1-800-772-1213. CAL cases are typically approved within 10-14 days.'});
+  if(recs2==='limited'||recs2==='none') steps.push({t:'Build Medical Records Immediately',d:isChild?'Establish consistent care with pediatric specialists. SSA needs comprehensive records from treating physicians, therapists, and school professionals.':'Establish consistent specialist care. SSA needs 12+ months of documented treatment history from relevant specialists.'});
+  if(att2==='no'||att2==='maybe') steps.push({t:'Hire a Disability Attorney',d:'Represented claimants win far more often. Most attorneys work on contingency - no upfront cost. You pay only if you win, capped at 25% or $7,200.'});
+  if(isChild) steps.push({t:'Request IEP or School Evaluation',d:'An IEP with specific functional limitations documented by teachers and school psychologists is some of the most powerful evidence for a childs SSI claim.'});
+  if(!isChild) steps.push({t:'Get a Medical Source Statement (RFC)',d:'Ask your treating physician to complete an RFC form documenting exactly what you can and cannot do. This is the single most powerful piece of evidence.'});
+  if(isChild) steps.push({t:'Gather Third-Party Function Reports',d:'SSA accepts statements from teachers, therapists, coaches, and family members about how the childs condition limits daily activities compared to same-age peers.'});
+  if(prior2==='once'||prior2==='multi') steps.push({t:'Request an ALJ Hearing',d:'ALJ hearing approval rates average 45-55%, far higher than initial applications. File your request within 60 days of the denial notice.'});
+  steps.push({t:'Apply at ssa.gov or Call 1-800-772-1213',d:'Apply as soon as possible. Benefits can be backdated to the established onset date - every month of delay is money lost.'});
+  document.getElementById('sout').innerHTML = steps.map(function(s,i){
+    return '<div class="ni"><div class="nnum">'+(i+1)+'</div><div class="ntxt"><strong>'+s.t+'</strong><br>'+s.d+'</div></div>';
+  }).join('');
+
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// LEAD FORM
+// Setup: Go to formspree.io, create free account, replace YOUR_FORM_ID below
+var FP = 'https://formspree.io/f/YOUR_FORM_ID';
+
+async function submitLead() {
+  var name=document.getElementById('l_name').value.trim();
+  var phone=document.getElementById('l_phone').value.trim();
+  var email=document.getElementById('l_email').value.trim();
+  if(!name||!phone||!email){alert('Please enter name, phone, and email.');return;}
+  var btn=document.getElementById('lsbtn'); btn.disabled=true; btn.textContent='Sending...';
+  var payload={name:name,phone:phone,email:email,
+    state:document.getElementById('l_state').value.trim(),
+    city:document.getElementById('l_city').value.trim(),
+    notes:document.getElementById('l_notes').value.trim(),
+    applicant_type:appType,
+    est_approval:(window._score||'?')+'%',
+    submitted:new Date().toLocaleString(),source:location.href};
+  try{
+    if(FP.indexOf('YOUR_FORM_ID')>=0){await new Promise(function(r){setTimeout(r,900);});showOK();return;}
+    var res=await fetch(FP,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)});
+    if(res.ok)showOK(); else throw new Error('err');
+  }catch(ex){
+    btn.disabled=false; btn.textContent='Get My Free Attorney Review';
+    alert('Submission failed. Please try again or call 1-800-772-1213.');
+  }
+}
+function showOK(){document.getElementById('lfw').style.display='none';document.getElementById('lsuc').style.display='block';}
+
+function restart(){
+  document.querySelectorAll('input[type=radio]').forEach(function(r){r.checked=false;});
+  document.querySelectorAll('input[type=checkbox]').forEach(function(c){c.checked=false;});
+  document.querySelectorAll('select').forEach(function(s){s.selectedIndex=0;});
+  document.getElementById('lfw').style.display='block'; document.getElementById('lsuc').style.display='none';
+  ['l_name','l_phone','l_email','l_state','l_city','l_notes'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
+  var sb=document.getElementById('lsbtn'); sb.disabled=false; sb.textContent='Get My Free Attorney Review';
+  document.getElementById('res').style.display='none';
+  for(var i=1;i<=TOT;i++){document.getElementById('step'+i).classList.remove('active');var sc=document.getElementById('sc'+i);sc.className='sc';sc.innerHTML=i;if(i<TOT)document.getElementById('sl'+i).className='sli';}
+  document.getElementById('sc1').className='sc active';
+  document.getElementById('step1').classList.add('active');
+  setType('adult');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+
+</body>
+</html>
