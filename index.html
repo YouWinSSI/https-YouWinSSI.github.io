@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSDI/SSI Disability Approval Estimator &mdash; Adults &amp; Children</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0d1b2a;--nm:#1a2e42;--nl:#253f59;--gold:#c9a84c;--gl:#e8c96a;--cream:#f5f0e8;--tl:#b8c4ce;--bdr:rgba(201,168,76,.25);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--navy);color:var(--cream);font-family:'DM Sans',sans-serif;min-height:100vh;background-image:radial-gradient(ellipse at 20% 10%,rgba(201,168,76,.07) 0%,transparent 50%);}
+header{text-align:center;padding:3rem 2rem 2rem;border-bottom:1px solid var(--bdr);}
+.hb{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.25em;color:var(--gold);text-transform:uppercase;margin-bottom:1rem;opacity:.8;}
+h1{font-family:'Playfair Display',serif;font-size:clamp(1.8rem,5vw,3rem);font-weight:900;line-height:1.1;}
+h1 span{color:var(--gold);display:block;}
+.sub{font-size:.9rem;color:var(--tl);margin:.75rem auto 0;max-width:540px;line-height:1.6;}
+.disc{background:rgba(201,168,76,.08);border:1px solid var(--bdr);border-radius:4px;padding:.7rem 1.1rem;margin:1.4rem auto 0;max-width:620px;font-family:'DM Mono',monospace;font-size:.67rem;color:rgba(201,168,76,.7);line-height:1.5;}
+.wrap{max-width:900px;margin:0 auto;padding:2.5rem 1.5rem 4rem;}
+.prog{display:flex;align-items:center;margin-bottom:2.5rem;}
+.sn{display:flex;flex-direction:column;align-items:center;flex:1;}
+.sc{width:34px;height:34px;border-radius:50%;border:2px solid var(--nl);background:var(--navy);display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:.72rem;color:var(--tl);transition:all .3s;}
+.sc.active{border-color:var(--gold);background:var(--gold);color:var(--navy);font-weight:700;box-shadow:0 0 16px rgba(201,168,76,.4);}
+.sc.done{border-color:var(--gold);background:transparent;color:var(--gold);}
+.slb{font-family:'DM Mono',monospace;font-size:.54rem;letter-spacing:.08em;color:var(--tl);margin-top:.32rem;text-transform:uppercase;text-align:center;line-height:1.3;}
+.sli{flex:1;height:1px;background:var(--nl);margin-bottom:1.6rem;transition:background .3s;}
+.sli.done{background:var(--gold);opacity:.5;}
+.card{background:var(--nm);border:1px solid var(--bdr);border-radius:8px;padding:1.8rem;margin-bottom:1.2rem;animation:si .3s ease;}
+@keyframes si{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.sh{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--gold);margin-bottom:1.3rem;display:flex;align-items:center;gap:.6rem;}
+.sh::before{content:'';display:block;width:3px;height:1.1em;background:var(--gold);border-radius:2px;}
+.ttog{display:flex;gap:.6rem;margin-bottom:1.2rem;}
+.tbtn{flex:1;padding:.75rem;border-radius:6px;border:2px solid var(--nl);background:var(--navy);color:var(--tl);font-family:'DM Mono',monospace;font-size:.74rem;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;transition:all .25s;text-align:center;}
+.tbtn.sel{border-color:var(--gold);color:var(--gold);background:rgba(201,168,76,.08);}
+.qg{margin-bottom:1.2rem;} .qg:last-child{margin-bottom:0;}
+.ql{font-size:.84rem;font-weight:500;color:var(--cream);margin-bottom:.28rem;}
+.qh{font-size:.71rem;color:var(--tl);margin-bottom:.42rem;font-style:italic;line-height:1.4;}
+.pg{display:flex;flex-wrap:wrap;gap:.4rem;} .pg input{display:none;}
+.pi{display:inline-block;padding:.38rem .8rem;border-radius:20px;border:1px solid var(--nl);font-size:.76rem;color:var(--tl);transition:all .2s;cursor:pointer;background:var(--navy);}
+.pg input:checked+.pi{border-color:var(--gold);color:var(--gold);background:rgba(201,168,76,.1);}
+.cl{display:grid;grid-template-columns:1fr 1fr;gap:.36rem;}
+@media(max-width:500px){.cl{grid-template-columns:1fr;}}
+.ci label{display:flex;align-items:center;gap:.42rem;cursor:pointer;font-size:.75rem;color:var(--tl);padding:.38rem .62rem;border:1px solid var(--nl);border-radius:4px;transition:all .2s;background:var(--navy);}
+.ci input{display:none;}
+.ci input:checked+label{border-color:var(--gold);color:var(--gold);background:rgba(201,168,76,.08);}
+.ci label::before{content:'';width:12px;height:12px;border:1px solid currentColor;border-radius:3px;flex-shrink:0;}
+.ci input:checked+label::before{background:var(--gold);border-color:var(--gold);}
+.dp{background:rgba(13,27,42,.75);border:1px solid rgba(201,168,76,.18);border-radius:6px;padding:1.1rem 1.3rem;margin-bottom:.95rem;}
+.dt{font-family:'DM Mono',monospace;font-size:.61rem;letter-spacing:.13em;text-transform:uppercase;color:var(--gold);margin-bottom:.82rem;padding-bottom:.5rem;border-bottom:1px solid rgba(201,168,76,.15);}
+.dmt{width:100%;border-collapse:collapse;margin:.3rem 0 .7rem;font-size:.74rem;}
+.dmt th{font-family:'DM Mono',monospace;font-size:.56rem;letter-spacing:.09em;text-transform:uppercase;color:var(--tl);padding:.3rem .35rem;border-bottom:1px solid var(--nl);text-align:center;}
+.dmt th:first-child{text-align:left;min-width:140px;}
+.dmt td{padding:.4rem .35rem;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle;}
+.dmt tr:last-child td{border-bottom:none;}
+.dps{display:flex;gap:.26rem;justify-content:center;} .dps input{display:none;}
+.dpi{display:inline-block;padding:.2rem .43rem;border-radius:9px;border:1px solid var(--nl);font-size:.66rem;color:var(--tl);cursor:pointer;transition:all .2s;background:var(--navy);}
+.dps input:checked+.dpi{border-color:var(--gold);color:var(--gold);background:rgba(201,168,76,.12);}
+.dnote{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--tl);padding:.42rem .62rem;background:rgba(201,168,76,.05);border-radius:4px;margin-bottom:.65rem;line-height:1.5;}
+.dnote strong{color:var(--gold);}
+.cdb{background:rgba(30,140,78,.08);border:1px solid rgba(30,140,78,.25);border-radius:6px;padding:.65rem .95rem;margin-bottom:.9rem;}
+.cdb h4{font-family:'Playfair Display',serif;font-size:.92rem;color:#2ecc71;margin-bottom:.28rem;}
+.cdb p{font-size:.76rem;color:var(--tl);line-height:1.5;}
+.cal-tag{display:inline-block;font-family:'DM Mono',monospace;font-size:.56rem;background:rgba(46,204,113,.1);border:1px solid rgba(46,204,113,.35);color:#2ecc71;padding:.09rem .4rem;border-radius:3px;letter-spacing:.05em;}
+.sw{position:relative;} .sw::after{content:"v";position:absolute;right:.82rem;top:50%;transform:translateY(-50%);color:var(--gold);pointer-events:none;font-size:.77rem;}
+select,input[type=text],input[type=tel],input[type=email]{width:100%;background:var(--navy);border:1px solid var(--nl);border-radius:4px;color:var(--cream);padding:.58rem .85rem;font-family:'DM Sans',sans-serif;font-size:.85rem;appearance:none;outline:none;transition:border-color .2s;}
+select:focus,input:focus{border-color:var(--gold);} select option{background:var(--nm);}
+.br{display:flex;justify-content:flex-end;gap:.7rem;margin-top:1.5rem;}
+.btn{font-family:'DM Mono',monospace;font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;padding:.65rem 1.45rem;border-radius:4px;border:none;cursor:pointer;transition:all .2s;}
+.bs{background:transparent;border:1px solid var(--nl);color:var(--tl);}
+.bs:hover{border-color:var(--gold);color:var(--gold);}
+.bp{background:var(--gold);color:var(--navy);font-weight:700;}
+.bp:hover{background:var(--gl);box-shadow:0 4px 16px rgba(201,168,76,.3);}
+.sp{display:none;} .sp.active{display:block;} .hid{display:none!important;}
+#res{display:none;}
+.gw{text-align:center;padding:1.5rem 1rem .5rem;}
+.gc2{position:relative;width:220px;height:120px;margin:0 auto 1rem;}
+.gb{width:220px;height:110px;border-radius:110px 110px 0 0;background:var(--navy);border:3px solid var(--nl);border-bottom:none;position:absolute;bottom:0;overflow:hidden;}
+.gf{position:absolute;bottom:0;left:0;width:100%;height:100%;border-radius:110px 110px 0 0;opacity:.25;}
+.gneedle{position:absolute;bottom:0;left:50%;width:3px;height:90px;transform-origin:bottom center;transform:translateX(-50%) rotate(-90deg);transition:transform 1.2s cubic-bezier(.34,1.56,.64,1);z-index:3;}
+.nb{width:2px;height:80px;background:linear-gradient(to top,var(--gold),rgba(201,168,76,.3));margin:0 auto;border-radius:2px;}
+.na{width:10px;height:10px;background:var(--gold);border-radius:50%;margin:0 auto;}
+.gpct{font-family:'Playfair Display',serif;font-size:2.8rem;font-weight:900;line-height:1;margin-bottom:.22rem;}
+.glb{font-family:'DM Mono',monospace;font-size:.67rem;letter-spacing:.15em;color:var(--tl);text-transform:uppercase;}
+.vb{display:inline-block;padding:.38rem 1.15rem;border-radius:20px;font-family:'DM Mono',monospace;font-size:.69rem;letter-spacing:.1em;text-transform:uppercase;margin:.7rem 0 0;font-weight:500;}
+.vl{background:rgba(192,57,43,.15);border:1px solid rgba(192,57,43,.4);color:#e74c3c;}
+.vmo{background:rgba(214,137,16,.15);border:1px solid rgba(214,137,16,.4);color:#f39c12;}
+.vh{background:rgba(30,140,78,.15);border:1px solid rgba(30,140,78,.4);color:#2ecc71;}
+.lm{background:rgba(30,140,78,.08);border:1px solid rgba(30,140,78,.3);border-radius:6px;padding:.82rem 1.05rem;margin-bottom:.62rem;}
+.lm h4{font-family:'Playfair Display',serif;font-size:.88rem;color:#2ecc71;margin-bottom:.3rem;}
+.lx{background:rgba(192,57,43,.06);border:1px solid rgba(192,57,43,.2);border-radius:6px;padding:.82rem 1.05rem;margin-bottom:.62rem;}
+.lx h4{font-family:'Playfair Display',serif;font-size:.88rem;color:rgba(231,76,60,.85);margin-bottom:.3rem;}
+.lm p,.lx p{font-size:.77rem;color:var(--tl);line-height:1.55;}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;}
+@media(max-width:520px){.fg{grid-template-columns:1fr;}}
+.fi{background:var(--navy);border:1px solid var(--nl);border-radius:6px;padding:.8rem .9rem;}
+.fn{font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.11em;color:var(--tl);text-transform:uppercase;margin-bottom:.3rem;}
+.ft{height:4px;background:var(--nl);border-radius:2px;margin-bottom:.27rem;}
+.fb{height:4px;border-radius:2px;}
+.fv{font-size:.74rem;font-weight:500;}
+.fp{color:#2ecc71;} .fnn{color:#e74c3c;} .fnu{color:var(--gold);}
+.ni{display:flex;gap:.82rem;padding:.7rem 0;border-bottom:1px solid rgba(255,255,255,.05);align-items:flex-start;}
+.ni:last-child{border-bottom:none;}
+.nnum{width:23px;height:23px;border-radius:50%;background:rgba(201,168,76,.15);border:1px solid var(--gold);color:var(--gold);font-family:'DM Mono',monospace;font-size:.62rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.ntxt{font-size:.78rem;color:var(--tl);line-height:1.55;} .ntxt strong{color:var(--cream);font-weight:500;}
+.ac{background:linear-gradient(135deg,#0f2236,#1a3a55);border:1px solid rgba(201,168,76,.5);border-radius:10px;padding:1.75rem;margin-bottom:1.2rem;position:relative;overflow:hidden;}
+.ac::before{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;background:radial-gradient(circle,rgba(201,168,76,.12),transparent 70%);border-radius:50%;}
+.abg{display:inline-block;background:rgba(201,168,76,.15);border:1px solid var(--gold);color:var(--gold);font-family:'DM Mono',monospace;font-size:.59rem;letter-spacing:.17em;text-transform:uppercase;padding:.26rem .7rem;border-radius:20px;margin-bottom:.85rem;}
+.ah{font-family:'Playfair Display',serif;font-size:1.38rem;font-weight:900;line-height:1.2;margin-bottom:.52rem;}
+.ah span{color:var(--gold);}
+.asub{font-size:.8rem;color:var(--tl);line-height:1.6;margin-bottom:1.2rem;}
+.trow{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.25rem;}
+.tc{display:flex;align-items:center;gap:.3rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:.25rem .65rem;font-size:.7rem;}
+.tc .dot{width:6px;height:6px;border-radius:50%;background:#2ecc71;flex-shrink:0;}
+.lf{display:flex;flex-direction:column;gap:.65rem;}
+.lr{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;}
+@media(max-width:500px){.lr{grid-template-columns:1fr;}}
+.li{width:100%;background:rgba(13,27,42,.7);border:1px solid rgba(201,168,76,.3);border-radius:5px;color:var(--cream);padding:.64rem .9rem;font-family:'DM Sans',sans-serif;font-size:.85rem;outline:none;transition:border-color .2s;}
+.li::placeholder{color:rgba(184,196,206,.43);} .li:focus{border-color:var(--gold);}
+.lta{resize:vertical;min-height:60px;}
+.lsb{width:100%;background:var(--gold);color:var(--navy);font-family:'DM Mono',monospace;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:.84rem;border:none;border-radius:5px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:.5rem;}
+.lsb:hover{background:var(--gl);box-shadow:0 6px 24px rgba(201,168,76,.35);transform:translateY(-1px);}
+.lsb:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+.lfn{font-size:.65rem;color:rgba(184,196,206,.43);text-align:center;line-height:1.5;}
+.lsuc{display:none;text-align:center;padding:1.3rem 1rem;}
+.sico{width:52px;height:52px;background:rgba(30,140,78,.15);border:2px solid #2ecc71;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.35rem;margin:0 auto .82rem;}
+.stit{font-family:'Playfair Display',serif;font-size:1.1rem;margin-bottom:.33rem;}
+.ssub{font-size:.78rem;color:var(--tl);line-height:1.55;}
+.ads{background:var(--nm);border:1px dashed rgba(201,168,76,.2);border-radius:8px;padding:1.1rem;margin-bottom:1.2rem;text-align:center;min-height:86px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.36rem;}
+.adl{font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.17em;color:rgba(184,196,206,.26);text-transform:uppercase;}
+.adp{font-size:.74rem;color:rgba(184,196,206,.2);font-style:italic;}
+.rb{display:block;margin:2rem auto 0;background:transparent;border:1px solid var(--bdr);color:var(--gold);font-family:'DM Mono',monospace;font-size:.71rem;letter-spacing:.12em;text-transform:uppercase;padding:.58rem 2rem;border-radius:4px;cursor:pointer;transition:all .2s;}
+.rb:hover{background:rgba(201,168,76,.08);}
+</style>
+</head>
+<body>
+<header>
+  <div class="hb">Free Tool &bull; Adults &amp; Children &bull; Not Legal Advice</div>
+  <h1>SSDI / SSI Disability<span>Approval Estimator</span></h1>
+  <p class="sub">Listing-level analysis for adult and childhood disability claims &mdash; Blue Book criteria, CAL eligibility, all 6 child functional domains, and attorney lead capture.</p>
+  <div class="disc">Statistical estimate based on SSA policy and Blue Book listing criteria. Not legal advice. Consult a disability attorney for guidance.</div>
+</header>
+<div class="wrap">
+  <div class="prog">
+    <div class="sn"><div class="sc active" id="sc1">1</div><div class="slb">Who/Age</div></div>
+    <div class="sli" id="sl1"></div>
+    <div class="sn"><div class="sc" id="sc2">2</div><div class="slb">Conditions</div></div>
+    <div class="sli" id="sl2"></div>
+    <div class="sn"><div class="sc" id="sc3">3</div><div class="slb">Deep Dive</div></div>
+    <div class="sli" id="sl3"></div>
+    <div class="sn"><div class="sc" id="sc4">4</div><div class="slb">Work/Domains</div></div>
+    <div class="sli" id="sl4"></div>
+    <div class="sn"><div class="sc" id="sc5">5</div><div class="slb">Medical</div></div>
+    <div class="sli" id="sl5"></div>
+    <div class="sn"><div class="sc" id="sc6">6</div><div class="slb">Results</div></div>
+  </div>
+
+  <!-- STEP 1 -->
+
+  <div class="sp active" id="step1">
+    <div class="card">
+      <div class="sh">Who Is This Claim For?</div>
+      <div class="qg">
+        <div class="ttog">
+          <div class="tbtn sel" id="btn_adult" onclick="setType('adult')">Adult (18+)</div>
+          <div class="tbtn" id="btn_child" onclick="setType('child')">Child (Under 18)</div>
+        </div>
+        <div class="qh" id="type_hint">Adult applicants: 5-step evaluation including SGA, Blue Book listings, and vocational grid analysis.</div>
+      </div>
+      <div id="adult_f">
+        <div class="qg">
+          <div class="ql">Claimant age?</div>
+          <div class="qh">SSA Medical-Vocational Grid strongly favors applicants 50+</div>
+          <div class="pg">
+            <label><input type="radio" name="age" value="young"><span class="pi">18-44</span></label>
+            <label><input type="radio" name="age" value="mid"><span class="pi">45-49</span></label>
+            <label><input type="radio" name="age" value="close"><span class="pi">50-54</span></label>
+            <label><input type="radio" name="age" value="approach"><span class="pi">55-59</span></label>
+            <label><input type="radio" name="age" value="senior"><span class="pi">60+</span></label>
+          </div>
+        </div>
+        <div class="qg">
+          <div class="ql">Highest education?</div>
+          <div class="pg">
+            <label><input type="radio" name="edu" value="none"><span class="pi">Less than HS</span></label>
+            <label><input type="radio" name="edu" value="hs"><span class="pi">HS / GED</span></label>
+            <label><input type="radio" name="edu" value="some"><span class="pi">Some College</span></label>
+            <label><input type="radio" name="edu" value="college"><span class="pi">College+</span></label>
+          </div>
+        </div>
+        <div class="qg">
+          <div class="ql">Applying for SSDI or SSI?</div>
+          <div class="qh">SSDI needs work credits. SSI has income/asset limits, no work requirement.</div>
+          <div class="pg">
+            <label><input type="radio" name="prog" value="ssdi"><span class="pi">SSDI</span></label>
+            <label><input type="radio" name="prog" value="ssi"><span class="pi">SSI</span></label>
+            <label><input type="radio" name="prog" value="both"><span class="pi">Unsure / Both</span></label>
+          </div>
+        </div>
+      </div>
+      <div id="child_f" class="hid">
+        <div class="qg">
+          <div class="ql">Child's age?</div>
+          <div class="pg">
+            <label><input type="radio" name="cage" value="infant"><span class="pi">Under 3</span></label>
+            <label><input type="radio" name="cage" value="pre"><span class="pi">3-5</span></label>
+            <label><input type="radio" name="cage" value="school"><span class="pi">6-12</span></label>
+            <label><input type="radio" name="cage" value="teen"><span class="pi">13-17</span></label>
+          </div>
+        </div>
+        <div class="qg">
+          <div class="ql">Household income / assets?</div>
+          <div class="qh">Child SSI has strict household income and asset limits. High income may disqualify regardless of disability severity.</div>
+          <div class="pg">
+            <label><input type="radio" name="cincome" value="low"><span class="pi">Low income</span></label>
+            <label><input type="radio" name="cincome" value="mod"><span class="pi">Moderate - borderline</span></label>
+            <label><input type="radio" name="cincome" value="high"><span class="pi">Higher - likely over limit</span></label>
+          </div>
+        </div>
+        <div class="qg">
+          <div class="ql">Child enrolled in school or early intervention?</div>
+          <div class="pg">
+            <label><input type="radio" name="cschool" value="iep"><span class="pi">Special ed / IEP</span></label>
+            <label><input type="radio" name="cschool" value="regular"><span class="pi">Regular school</span></label>
+            <label><input type="radio" name="cschool" value="ei"><span class="pi">Early intervention</span></label>
+            <label><input type="radio" name="cschool" value="none"><span class="pi">Not enrolled</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="br"><button class="btn bp" onclick="go(1,2)">Continue &rarr;</button></div>
+  </div>
+
+  <!-- STEP 2 -->
+
+  <div class="sp" id="step2">
+    <div class="card">
+      <div class="sh">Select Condition(s)</div>
+      <div class="qh" style="margin-bottom:.9rem;">Select all that apply. <span class="cal-tag">CAL</span> = Compassionate Allowance, expedited ~10 day processing.</div>
+      <div id="ac_list"><div class="cl" id="condA"></div></div>
+      <div id="cc_list" class="hid">
+        <div class="qh" style="margin-bottom:.6rem;">Children are evaluated using adult Blue Book (Part A) or childhood listings (Part B, 100-114).</div>
+        <div class="cl" id="condC"></div>
+      </div>
+      <div class="qg" style="margin-top:1.2rem;">
+        <div class="ql">How long has the condition been present?</div>
+        <div class="qh">SSA requires 12+ months duration expected, or resulting in death</div>
+        <div class="pg">
+          <label><input type="radio" name="dur" value="u6"><span class="pi">Under 6 months</span></label>
+          <label><input type="radio" name="dur" value="6to12"><span class="pi">6-12 months</span></label>
+          <label><input type="radio" name="dur" value="o12"><span class="pi">1-2 years</span></label>
+          <label><input type="radio" name="dur" value="o24"><span class="pi">2+ years</span></label>
+        </div>
+      </div>
+      <div class="qg">
+        <div class="ql">Overall impact on daily functioning?</div>
+        <div class="pg">
+          <label><input type="radio" name="sev" value="mild"><span class="pi">Mild</span></label>
+          <label><input type="radio" name="sev" value="mod"><span class="pi">Moderate</span></label>
+          <label><input type="radio" name="sev" value="severe"><span class="pi">Severe</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="br">
+      <button class="btn bs" onclick="go(2,1)">&larr; Back</button>
+      <button class="btn bp" onclick="go(2,3)">Continue &rarr;</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+
+  <div class="sp" id="step3">
+    <div class="card">
+      <div class="sh">Condition-Specific Questions</div>
+      <div class="qh" style="margin-bottom:1rem;">Questions map directly to SSA Blue Book listing criteria and CAL eligibility for selected conditions.</div>
+      <div id="dd_content"></div>
+    </div>
+    <div class="br">
+      <button class="btn bs" onclick="go(3,2)">&larr; Back</button>
+      <button class="btn bp" onclick="go(3,4)">Continue &rarr;</button>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+
+  <div class="sp" id="step4">
+    <div id="adult_w">
+      <div class="card">
+        <div class="sh">Work History</div>
+        <div class="qg">
+          <div class="ql">Currently working?</div>
+          <div class="qh">SGA = $1,550/mo (2024). Statutory blind: ~$2,590/mo.</div>
+          <div class="pg">
+            <label><input type="radio" name="working" value="above"><span class="pi">Yes, above $1,550/mo</span></label>
+            <label><input type="radio" name="working" value="below"><span class="pi">Yes, below $1,550/mo</span></label>
+            <label><input type="radio" name="working" value="no"><span class="pi">Not working</span></label>
+          </div>
+        </div>
+        <div class="qg">
+          <div class="ql">Years paying into Social Security?</div>
+          <div class="qh">SSDI requires ~5 of last 10 years work credits for workers 31+</div>
+          <div class="pg">
+            <label><input type="radio" name="credits" value="none"><span class="pi">Never / under 2 yrs</span></label>
+            <label><input type="radio" name="credits" value="few"><span class="pi">2-4 years</span></label>
+            <label><input type="radio" name="credits" value="enough"><span class="pi">5-9 years</span></label>
+            <label><input type="radio" name="credits" value="plenty"><span class="pi">10+ years</span></label>
+          </div>
+        </div>
+        <div class="qg">
+          <div class="ql">Most recent type of work?</div>
+          <div class="pg">
+            <label><input type="radio" name="wtype" value="heavy"><span class="pi">Heavy / Labor</span></label>
+            <label><input type="radio" name="wtype" value="medium"><span class="pi">Medium Physical</span></label>
+            <label><input type="radio" name="wtype" value="light"><span class="pi">Light Physical</span></label>
+            <label><input type="radio" name="wtype" value="sed"><span class="pi">Sedentary / Desk</span></label>
+          </div>
+        </div>
+        <div class="qg">
+          <div class="ql">Transferable skills to sedentary work?</div>
+          <div class="pg">
+            <label><input type="radio" name="trans" value="yes"><span class="pi">Yes</span></label>
+            <label><input type="radio" name="trans" value="no"><span class="pi">No</span></label>
+            <label><input type="radio" name="trans" value="unsure"><span class="pi">Unsure</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="child_w" class="hid">
+      <div class="card">
+        <div class="sh">Child's Six Functional Domains</div>
+        <div class="cdb">
+          <h4>How SSA Evaluates Children (20 CFR 416.926a)</h4>
+          <p>SSA uses <strong>six developmental domains</strong>. To qualify, the child needs <strong>marked limitation in 2 domains</strong> OR <strong>extreme limitation in 1 domain</strong> (functional equivalence). Even without a direct listing match, meeting this domain standard qualifies for SSI.</p>
+        </div>
+        <div class="dnote"><strong>None</strong> = no limit | <strong>Mild</strong> = slight | <strong>Moderate</strong> = more than mild | <strong>Marked</strong> = serious, significantly interferes with age-appropriate functioning | <strong>Extreme</strong> = very serious, no meaningful function in domain</div>
+        <table class="dmt">
+          <thead><tr><th>Domain (rate the child's limitation)</th><th>None</th><th>Mild</th><th>Mod</th><th>Marked</th><th>Extreme</th></tr></thead>
+          <tbody>
+            <tr><td><strong>1. Acquiring &amp; Using Information</strong><br><small style="color:var(--tl);font-size:.65rem;">Learning, reading, writing, math, following instructions</small></td>
+              <td><div class="dps"><label><input type="radio" name="cd1" value="none"><span class="dpi">None</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd1" value="mild"><span class="dpi">Mild</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd1" value="mod"><span class="dpi">Mod</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd1" value="marked"><span class="dpi">Marked</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd1" value="extreme"><span class="dpi">Extreme</span></label></div></td>
+            </tr>
+            <tr><td><strong>2. Attending &amp; Completing Tasks</strong><br><small style="color:var(--tl);font-size:.65rem;">Focus, staying on task, completing activities</small></td>
+              <td><div class="dps"><label><input type="radio" name="cd2" value="none"><span class="dpi">None</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd2" value="mild"><span class="dpi">Mild</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd2" value="mod"><span class="dpi">Mod</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd2" value="marked"><span class="dpi">Marked</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd2" value="extreme"><span class="dpi">Extreme</span></label></div></td>
+            </tr>
+            <tr><td><strong>3. Interacting &amp; Relating with Others</strong><br><small style="color:var(--tl);font-size:.65rem;">Communication, getting along, making friends</small></td>
+              <td><div class="dps"><label><input type="radio" name="cd3" value="none"><span class="dpi">None</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd3" value="mild"><span class="dpi">Mild</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd3" value="mod"><span class="dpi">Mod</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd3" value="marked"><span class="dpi">Marked</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd3" value="extreme"><span class="dpi">Extreme</span></label></div></td>
+            </tr>
+            <tr><td><strong>4. Moving About &amp; Manipulating Objects</strong><br><small style="color:var(--tl);font-size:.65rem;">Gross/fine motor, mobility, using hands</small></td>
+              <td><div class="dps"><label><input type="radio" name="cd4" value="none"><span class="dpi">None</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd4" value="mild"><span class="dpi">Mild</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd4" value="mod"><span class="dpi">Mod</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd4" value="marked"><span class="dpi">Marked</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd4" value="extreme"><span class="dpi">Extreme</span></label></div></td>
+            </tr>
+            <tr><td><strong>5. Caring for Yourself</strong><br><small style="color:var(--tl);font-size:.65rem;">Self-care, hygiene, feeding, age-appropriate independence</small></td>
+              <td><div class="dps"><label><input type="radio" name="cd5" value="none"><span class="dpi">None</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd5" value="mild"><span class="dpi">Mild</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd5" value="mod"><span class="dpi">Mod</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd5" value="marked"><span class="dpi">Marked</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd5" value="extreme"><span class="dpi">Extreme</span></label></div></td>
+            </tr>
+            <tr><td><strong>6. Health &amp; Physical Well-Being</strong><br><small style="color:var(--tl);font-size:.65rem;">Physical symptoms, fatigue, pain, medical fragility</small></td>
+              <td><div class="dps"><label><input type="radio" name="cd6" value="none"><span class="dpi">None</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd6" value="mild"><span class="dpi">Mild</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd6" value="mod"><span class="dpi">Mod</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd6" value="marked"><span class="dpi">Marked</span></label></div></td>
+              <td><div class="dps"><label><input type="radio" name="cd6" value="extreme"><span class="dpi">Extreme</span></label></div></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="qg">
+          <div class="ql">Does the child have an IEP or 504 plan?</div>
+          <div class="pg">
+            <label><input type="radio" name="ciep" value="iep"><span class="pi">Yes - IEP</span></label>
+            <label><input type="radio" name="ciep" value="p504"><span class="pi">Yes - 504 Plan</span></label>
+            <label><input type="radio" name="ciep" value="no"><span class="pi">No plan on file</span></label>
+            <label><input type="radio" name="ciep" value="young"><span class="pi">Too young for school</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="br">
+      <button class="btn bs" onclick="go(4,3)">&larr; Back</button>
+      <button class="btn bp" onclick="go(4,5)">Continue &rarr;</button>
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+
+  <div class="sp" id="step5">
+    <div class="card">
+      <div class="sh">Medical Documentation</div>
+      <div class="qg">
+        <div class="ql">Extent of medical records?</div>
+        <div class="pg">
+          <label><input type="radio" name="recs" value="extensive"><span class="pi">Extensive (years)</span></label>
+          <label><input type="radio" name="recs" value="some"><span class="pi">Some records</span></label>
+          <label><input type="radio" name="recs" value="limited"><span class="pi">Limited</span></label>
+          <label><input type="radio" name="recs" value="none"><span class="pi">No records</span></label>
+        </div>
+      </div>
+      <div class="qg">
+        <div class="ql">Has a physician documented inability to work or function?</div>
+        <div class="pg">
+          <label><input type="radio" name="doc" value="explicit"><span class="pi">Yes, explicitly in writing</span></label>
+          <label><input type="radio" name="doc" value="implied"><span class="pi">Implied / partial</span></label>
+          <label><input type="radio" name="doc" value="no"><span class="pi">No documentation</span></label>
+        </div>
+      </div>
+      <div class="qg">
+        <div class="ql">Currently receiving treatment?</div>
+        <div class="pg">
+          <label><input type="radio" name="tx" value="regular"><span class="pi">Yes, ongoing</span></label>
+          <label><input type="radio" name="tx" value="limited"><span class="pi">Yes, limited access</span></label>
+          <label><input type="radio" name="tx" value="no"><span class="pi">No treatment</span></label>
+        </div>
+      </div>
+      <div class="qg">
+        <div class="ql">Prior disability applications?</div>
+        <div class="pg">
+          <label><input type="radio" name="prior" value="never"><span class="pi">Never applied</span></label>
+          <label><input type="radio" name="prior" value="once"><span class="pi">Denied once, appealing</span></label>
+          <label><input type="radio" name="prior" value="multi"><span class="pi">Denied multiple times</span></label>
+          <label><input type="radio" name="prior" value="approved"><span class="pi">Previously approved</span></label>
+        </div>
+      </div>
+      <div class="qg">
+        <div class="ql">Represented by a disability attorney?</div>
+        <div class="pg">
+          <label><input type="radio" name="att" value="yes"><span class="pi">Yes</span></label>
+          <label><input type="radio" name="att" value="no"><span class="pi">No</span></label>
+          <label><input type="radio" name="att" value="maybe"><span class="pi">Considering one</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="br">
+      <button class="btn bs" onclick="go(5,4)">&larr; Back</button>
+      <button class="btn bp" onclick="calc()">Calculate My Estimate &rarr;</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+
+  <div id="res">
+    <div class="card">
+      <div class="gw">
+        <div class="gc2">
+          <div class="gb"><div class="gf" id="gf"></div></div>
+          <div class="gneedle" id="gneedle"><div class="nb"></div><div class="na"></div></div>
+        </div>
+        <div class="gpct" id="gpct">0%</div>
+        <div class="glb" id="glb">Estimated Approval Probability</div>
+        <div class="vb" id="vbdg"></div>
+      </div>
+    </div>
+    <div class="card"><div class="sh">Blue Book &amp; CAL Listing Analysis</div><div id="lout"></div></div>
+    <div class="card"><div class="sh">Factor Analysis</div><div class="fg" id="fout"></div></div>
+    <div class="ads"><div class="adl">Advertisement</div><div class="adp">Google AdSense - paste your ins tag here</div></div>
+    <div class="ac">
+      <div class="abg">Free - No Upfront Cost - Confidential</div>
+      <div class="ah">Get a <span>Free Case Review</span><br>from a Disability Attorney</div>
+      <div class="asub">An experienced disability attorney evaluates the full claim, builds stronger evidence, and significantly improves approval odds. Attorneys only get paid if you win - up to 25% of back pay, capped at $7,200.</div>
+      <div class="trow">
+        <div class="tc"><span class="dot"></span>No upfront fees</div>
+        <div class="tc"><span class="dot"></span>Confidential</div>
+        <div class="tc"><span class="dot"></span>Response within 24 hrs</div>
+        <div class="tc"><span class="dot"></span>Free consultation</div>
+      </div>
+      <div id="lfw">
+        <div class="lf">
+          <div class="lr">
+            <input class="li" id="l_name" type="text" placeholder="Your Name *">
+            <input class="li" id="l_phone" type="tel" placeholder="Phone Number *">
+          </div>
+          <input class="li" id="l_email" type="email" placeholder="Email Address *">
+          <div class="lr">
+            <input class="li" id="l_state" type="text" placeholder="State (e.g. TX)">
+            <input class="li" id="l_city" type="text" placeholder="City">
+          </div>
+          <textarea class="li lta" id="l_notes" placeholder="Brief description of condition and situation..."></textarea>
+          <button class="lsb" id="lsbtn" onclick="submitLead()">Get My Free Attorney Review &rarr;</button>
+          <div class="lfn">By submitting, you consent to be contacted by a licensed disability attorney. Information is never sold. Not legal advice.</div>
+        </div>
+      </div>
+      <div class="lsuc" id="lsuc">
+        <div class="sico">OK</div>
+        <div class="stit">Request Received!</div>
+        <div class="ssub">A disability attorney will review your case and reach out within 24 hours. Keep medical records and denial letters ready for your consultation.</div>
+      </div>
+    </div>
+    <div class="card"><div class="sh">Recommended Next Steps</div><div id="sout"></div></div>
+    <div class="ads"><div class="adl">Advertisement</div><div class="adp">Google AdSense - paste your ins tag here</div></div>
+    <button class="rb" onclick="restart()">Start Over</button>
+  </div>
+</div>
+
+<script>
+var appType = 'adult', TOT = 5;
+
+function setType(t) {
+  appType = t;
+  ['adult','child'].forEach(function(x) {
+    document.getElementById('btn_'+x).classList.toggle('sel', x===t);
+    document.getElementById(x+'_f').classList.toggle('hid', x!==t);
+    document.getElementById(x==='adult'?'ac_list':'cc_list').classList.toggle('hid', x!==t);
+    document.getElementById(x==='adult'?'cc_list':'ac_list').classList.toggle('hid', x===t);
+    document.getElementById(x+'_w').classList.toggle('hid', x!==t);
+  });
+  document.getElementById('type_hint').textContent = t==='adult'
+    ? 'Adult applicants: 5-step evaluation including SGA, Blue Book listings, and vocational grid analysis.'
+    : 'Children under 18: SSI only. SSA checks for impairment causing marked or extreme limitations across 6 developmental domains.';
+}
+
+var AC = [
+  {id:'cancer',lb:'Cancer / Malignancy',cal:true,ref:'13.00'},
+  {id:'mh',lb:'Depression / Anxiety / PTSD / Mood',cal:false,ref:'12.00'},
+  {id:'msk',lb:'Back / Spine / Joint Problems',cal:false,ref:'1.00'},
+  {id:'cv',lb:'Heart Disease / Cardiac',cal:false,ref:'4.00'},
+  {id:'neuro',lb:'Neurological (MS, ALS, Parkinsons, Epilepsy)',cal:true,ref:'11.00'},
+  {id:'resp',lb:'COPD / Lung / Respiratory',cal:false,ref:'3.00'},
+  {id:'kidney',lb:'Kidney / Renal Disease',cal:false,ref:'6.00'},
+  {id:'dm',lb:'Diabetes with Complications',cal:false,ref:'9.00'},
+  {id:'hiv',lb:'HIV / AIDS / Immune',cal:false,ref:'14.11'},
+  {id:'lupus',lb:'Lupus / SLE / Autoimmune',cal:false,ref:'14.02'},
+  {id:'vision',lb:'Vision Loss / Blindness',cal:false,ref:'2.02'},
+  {id:'hearing',lb:'Hearing Loss',cal:false,ref:'2.10'},
+  {id:'id',lb:'Intellectual / Cognitive Disability',cal:false,ref:'12.05'},
+  {id:'stroke',lb:'Stroke / TBI / Brain Injury',cal:true,ref:'11.04'},
+  {id:'pain',lb:'Chronic Pain Syndrome',cal:false,ref:null},
+  {id:'fibro',lb:'Fibromyalgia (SSR 12-2p)',cal:false,ref:null}
+];
+
+var CC = [
+  {id:'c_autism',lb:'Autism Spectrum Disorder',cal:false,ref:'112.10'},
+  {id:'c_adhd',lb:'ADHD / ADD',cal:false,ref:'112.11'},
+  {id:'c_id',lb:'Intellectual Disability / Dev Delay',cal:false,ref:'112.05'},
+  {id:'c_cp',lb:'Cerebral Palsy',cal:false,ref:'111.07'},
+  {id:'c_epil',lb:'Epilepsy / Seizure Disorder',cal:false,ref:'111.02'},
+  {id:'c_cancer',lb:'Cancer / Malignancy',cal:true,ref:'113.00'},
+  {id:'c_heart',lb:'Congenital Heart Disease',cal:false,ref:'104.00'},
+  {id:'c_resp',lb:'Asthma / Cystic Fibrosis / Lung',cal:false,ref:'103.00'},
+  {id:'c_mh',lb:'Anxiety / Depression / PTSD',cal:false,ref:'112.00'},
+  {id:'c_msk',lb:'Musculoskeletal / Limb Deficiency',cal:false,ref:'101.00'},
+  {id:'c_kidney',lb:'Kidney / Renal Disease',cal:false,ref:'106.00'},
+  {id:'c_sickle',lb:'Sickle Cell Disease',cal:false,ref:'107.05'},
+  {id:'c_prem',lb:'Low Birth Weight / Prematurity',cal:false,ref:'100.04'},
+  {id:'c_vision',lb:'Vision Loss / Blindness',cal:false,ref:'102.02'},
+  {id:'c_hear',lb:'Hearing Loss',cal:false,ref:'102.10'}
+];
+
+function buildList(items, elId) {
+  var el = document.getElementById(elId); el.innerHTML = '';
+  items.forEach(function(c) {
+    var d = document.createElement('div'); d.className = 'ci';
+    var tag = c.cal ? ' <span class="cal-tag">CAL</span>' : '';
+    var ref = c.ref ? ' <span style="font-family:monospace;font-size:.58rem;opacity:.5;">'+c.ref+'</span>' : '';
+    d.innerHTML = '<input type="checkbox" id="cx_'+c.id+'" name="conds" value="'+c.id+'"><label for="cx_'+c.id+'">'+c.lb+ref+tag+'</label>';
+    el.appendChild(d);
+  });
+}
+buildList(AC, 'condA'); buildList(CC, 'condC');
+
+function gv(n) { var e = document.querySelector('[name="'+n+'"]:checked'); return e ? e.value : null; }
+function gc(n) { return Array.from(document.querySelectorAll('[name="'+n+'"]:checked')).map(function(e){return e.value;}); }
+function gs(id) { var e = document.getElementById(id); return e ? e.value : ''; }
+
+function rpg(lbl,name,hint,opts) {
+  var h = hint ? '<div class="qh">'+hint+'</div>' : '';
+  var p = opts.map(function(o){return '<label><input type="radio" name="'+name+'" value="'+o[0]+'"><span class="pi">'+o[1]+'</span></label>';}).join('');
+  return '<div class="qg"><div class="ql">'+lbl+'</div>'+h+'<div class="pg">'+p+'</div></div>';
+}
+function rck(lbl,name,items) {
+  var b = items.map(function(o){return '<div class="ci"><input type="checkbox" id="'+o[0]+'" name="'+name+'" value="'+o[1]+'"><label for="'+o[0]+'">'+o[2]+'</label></div>';}).join('');
+  return '<div class="qg"><div class="ql">'+lbl+'</div><div class="cl">'+b+'</div></div>';
+}
+function rsel(lbl,id,groups) {
+  var opts = groups.map(function(g){
+    var op = g[1].map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>';}).join('');
+    return '<optgroup label="'+g[0]+'">'+op+'</optgroup>';
+  }).join('');
+  return '<div class="qg"><div class="ql">'+lbl+'</div><div class="sw"><select id="'+id+'"><option value="">-- Select --</option>'+opts+'</select></div></div>';
+}
+function mhTable(prefix, doms) {
+  var rows = doms.map(function(d) {
+    var cells = ['none','mild','mod','marked','extreme'].map(function(v){
+      return '<td><div class="dps"><label><input type="radio" name="'+prefix+d[0]+'" value="'+v+'"><span class="dpi">'+v[0].toUpperCase()+v.slice(1)+'</span></label></div></td>';
+    }).join('');
+    return '<tr><td>'+d[1]+'</td>'+cells+'</tr>';
+  }).join('');
+  return '<table class="dmt"><thead><tr><th>Domain</th><th>None</th><th>Mild</th><th>Mod</th><th>Marked</th><th>Extreme</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+var DDB = {
+  cancer: function() {
+    return '<div class="dp"><div class="dt">Cancer / Malignancy - Listing 13.00 (CAL eligible)</div>'+
+    rsel('Type of cancer?','dd_ca_t',[
+      ['CAL - Approved in Days',[['panc','Pancreatic Cancer'],['gbm','Glioblastoma (GBM)'],['ibc','Inflammatory Breast Cancer'],['eso','Esophageal Cancer'],['gb','Gallbladder Cancer'],['sclc','Small Cell Lung Cancer'],['meso','Mesothelioma'],['adrenal','Adrenal Cancer (ACC)']]],
+      ['High Severity',[['nsclc','Non-Small Cell Lung (NSCLC)'],['colon','Colon / Colorectal'],['ovarian','Ovarian'],['cervical','Cervical'],['bladder','Bladder'],['rcc','Kidney / Renal Cell'],['leuk','Leukemia / Lymphoma'],['brain','Brain Tumor (other)'],['liver','Liver / Hepatocellular'],['gastric','Stomach / Gastric'],['hn','Head and Neck']]],
+      ['Stage Dependent',[['breast','Breast Cancer'],['prostate','Prostate Cancer'],['thyroid','Thyroid Cancer'],['mel','Melanoma'],['other_ca','Other']]]])+
+    rpg('Stage / spread?','dd_ca_stage',null,[['local','Localized (Stage I-II)'],['reg','Regional (Stage III)'],['meta','Metastatic / Stage IV'],['unk','Unknown']])+
+    rpg('Metastasized to other organs?','dd_ca_mets','Distant metastasis (bone, liver, lung, brain) meets Listing 13.00 for virtually all cancer types.',[['dist','Yes - distant organs'],['nodes','Yes - nearby nodes only'],['no','No metastasis'],['unk2','Unknown']])+
+    rpg('Current treatment?','dd_ca_tx',null,[['chemo','Active chemo / radiation'],['surg','Recent surgery (under 1 yr)'],['immuno','Immunotherapy / targeted'],['palliative','Palliative / hospice'],['recur','Recurrent after treatment'],['rem','Remission']])+
+    '</div>';
+  },
+  mh: function() {
+    return '<div class="dp"><div class="dt">Mental Health - Paragraph B Domains (Listing 12.00)</div>'+
+    '<div class="qh">Adults: 1 extreme OR 2 marked domains required to meet Listing 12.00.</div>'+
+    mhTable('mh_',[['und','Understand / Remember / Apply Info'],['int','Interact with Others'],['con','Concentrate / Persist / Maintain Pace'],['adp','Adapt / Manage Oneself']])+
+    rpg('Primary diagnosis?','dd_mh_dx',null,[['mdd','Major Depression'],['bipolar','Bipolar Disorder'],['schizo','Schizophrenia / Psychosis'],['ptsd','PTSD'],['anxiety','Anxiety / Panic'],['ocd','OCD'],['personality','Personality Disorder'],['autism_a','Autism Spectrum']])+
+    rpg('Hospitalizations / crisis episodes?','dd_mh_hosp',null,[['multi','Multiple hospitalizations'],['once','Once'],['er','ER visits only'],['none','None']])+
+    '</div>';
+  },
+  msk: function() {
+    return '<div class="dp"><div class="dt">Musculoskeletal / Spine / Joints - Listing 1.00</div>'+
+    rpg('Primary problem?','dd_msk_t',null,[['spine','Spine / Disc / Herniation'],['joint','Hip / Knee / Shoulder'],['frac','Fracture / Bone'],['amp','Amputation'],['ra','RA / Inflammatory Arthritis']])+
+    rpg('Walk a block or stand 2 hrs without significant pain?','dd_msk_w',null,[['no','No - cannot do either'],['limited','Only with assistive device'],['yes','Generally yes']])+
+    rpg('Documented nerve compression / radiculopathy / motor loss?','dd_msk_n',null,[['doc','Yes - confirmed imaging/EMG'],['sym','Yes - symptoms, not tested'],['no','No']])+
+    rpg('Surgery status?','dd_msk_s',null,[['failed','Had surgery - still severely limited'],['pend','Recommended, not done'],['none','No surgery']])+
+    '</div>';
+  },
+  cv: function() {
+    return '<div class="dp"><div class="dt">Cardiovascular - Listing 4.00</div>'+
+    rpg('Primary cardiac condition?','dd_cv_t',null,[['chf','Congestive Heart Failure (CHF)'],['cad','Coronary Artery Disease'],['afib','Arrhythmia / AFib'],['cardio','Cardiomyopathy'],['other_cv','Other']])+
+    rpg('Documented ejection fraction (EF)?','dd_cv_ef','EF 30% or below generally meets Listing 4.02 for CHF.',[['vlow','30% or below (very low)'],['low','31-40% (low)'],['border','41-50% (borderline)'],['norm','50%+ or unknown']])+
+    rpg('Symptoms at rest or minimal exertion?','dd_cv_ex',null,[['rest','At rest'],['min','Minimal activity'],['mod2','Moderate exertion'],['heavy','Heavy exertion only']])+
+    '</div>';
+  },
+  neuro: function() {
+    return '<div class="dp"><div class="dt">Neurological - Listing 11.00 (Some CAL eligible)</div>'+
+    rpg('Specific condition?','dd_nr_t',null,[['als','ALS'],['ms','Multiple Sclerosis'],['park','Parkinsons Disease'],['epil','Epilepsy / Seizures'],['pn','Peripheral Neuropathy'],['hunt','Huntingtons Disease'],['other_n','Other']])+
+    rpg('Types of deficits present?','dd_nr_d',null,[['all3','Motor + Cognitive + Sensory'],['two','Two types'],['one','One type'],['min','Minimal']])+
+    '<div class="qg" id="szQ" style="display:none;"><div class="ql">Seizure frequency despite medication?</div><div class="qh">Listing 11.02: tonic-clonic monthly or more, or focal weekly, despite 3+ months treatment.</div><div class="pg"><label><input type="radio" name="dd_sz" value="wk"><span class="pi">Weekly or more</span></label><label><input type="radio" name="dd_sz" value="mo"><span class="pi">Monthly</span></label><label><input type="radio" name="dd_sz" value="rare"><span class="pi">Rare / controlled</span></label></div></div>'+
+    '</div>';
+  },
+  resp: function() {
+    return '<div class="dp"><div class="dt">Respiratory - Listing 3.00</div>'+
+    rpg('Type?','dd_rsp_t',null,[['copd','COPD / Emphysema'],['asthma','Severe Asthma'],['cf','Cystic Fibrosis'],['ild','Interstitial Lung Disease'],['other_r','Other']])+
+    rpg('FEV1 spirometry results?','dd_rsp_f','FEV1 40% or below typically meets Listing 3.02A.',[['vlow','40% or below'],['low','41-55%'],['mod3','56-70%'],['unk','No test / unknown']])+
+    rpg('Supplemental oxygen required?','dd_rsp_o',null,[['cont','Yes - continuous'],['exert','Yes - with exertion'],['no','No']])+
+    '</div>';
+  },
+  kidney: function() {
+    return '<div class="dp"><div class="dt">Kidney / Renal Disease - Listing 6.00</div>'+
+    rpg('Current status?','dd_kd_s',null,[['dial','On dialysis (automatic listing)'],['ckd5','CKD Stage 4-5 (GFR below 30)'],['ckd3','CKD Stage 3 (GFR 30-59)'],['txp','Post-transplant']])+
+    rpg('Secondary complications?','dd_kd_c',null,[['multi','Multiple (anemia, neuropathy, fluid overload)'],['one','One complication'],['none','None']])+
+    '</div>';
+  },
+  dm: function() {
+    return '<div class="dp"><div class="dt">Diabetes - Listing 9.00 (Complications Required)</div>'+
+    '<div class="qh">Diabetes alone rarely qualifies. Documented complications are the key.</div>'+
+    rpg('Type?','dd_dm_t',null,[['t1','Type 1'],['t2','Type 2']])+
+    rck('Complications present?','dd_dm_c',[['dm_n','neuro_dm','Neuropathy (nerve damage)'],['dm_r','reti_dm','Retinopathy / vision loss'],['dm_ne','neph_dm','Nephropathy / kidney damage'],['dm_c','card_dm','Cardiac disease'],['dm_a','amp_dm','Amputation'],['dm_h','hypo_dm','Severe hypoglycemia episodes']])+
+    '</div>';
+  },
+  hiv: function() {
+    return '<div class="dp"><div class="dt">HIV / AIDS - Listing 14.11</div>'+
+    rpg('Current status?','dd_hiv_s',null,[['aids','AIDS (CD4 below 200 or AIDS illness)'],['symp','HIV+ with significant symptoms'],['ctrl','HIV+ controlled on ART']])+
+    rpg('AIDS-defining illness / opportunistic infection?','dd_hiv_o',null,[['yes','Yes (PCP, toxo, KS, MAC, etc.)'],['hist','History of OI, currently stable'],['no','None']])+
+    '</div>';
+  },
+  lupus: function() {
+    return '<div class="dp"><div class="dt">Lupus / SLE - Listing 14.02</div>'+
+    rck('Organ systems involved?','dd_lup_org',[['lk','kid_lup','Kidney (lupus nephritis)'],['ln','neu_lup','Neurological (seizures, psychosis)'],['lc','car_lup','Cardiac / Pulmonary'],['lh','hem_lup','Hematologic (anemia, low platelets)'],['ls','sk_lup','Skin / Joints']])+
+    rpg('Flare frequency?','dd_lup_f',null,[['freq','Frequent (monthly or more)'],['occ','Occasional (every few months)'],['rare','Rare / well-controlled']])+
+    '</div>';
+  },
+  vision: function() {
+    return '<div class="dp"><div class="dt">Vision Loss - Listing 2.02</div>'+
+    rpg('Best corrected acuity in better eye?','dd_vis_a','Listing 2.02: 20/200 or worse = legal blindness.',[['blind','20/200 or worse (legally blind)'],['low','20/100 - 20/200'],['mod4','20/50 - 20/100'],['better','Better than 20/50']])+
+    rpg('Visual field loss?','dd_vis_f',null,[['sev','Severe (under 20 degrees)'],['mod5','Moderate'],['none','None']])+
+    '</div>';
+  },
+  hearing: function() {
+    return '<div class="dp"><div class="dt">Hearing Loss - Listing 2.10</div>'+
+    rpg('Pure tone average in better ear?','dd_hr_l','Listing 2.10A: 90 dB or above threshold in better ear.',[['prof','Profound (90 dB or above)'],['sev','Severe (71-90 dB)'],['mod6','Moderate (41-70 dB)'],['mild','Mild (under 40 dB)']])+
+    rpg('Cochlear implant?','dd_hr_i',null,[['yes','Yes'],['no','No']])+
+    '</div>';
+  },
+  id: function() {
+    return '<div class="dp"><div class="dt">Intellectual / Cognitive - Listing 12.05</div>'+
+    rpg('Documented IQ?','dd_id_iq','Listing 12.05B: IQ of 70 or below with onset before age 22.',[['u60','IQ 60 or below'],['6170','IQ 61-70'],['7185','IQ 71-85'],['notest','No test on file']])+
+    rpg('Limitations began before age 22?','dd_id_on',null,[['yes','Yes - onset before 22'],['no','No / after 22'],['unsure','Unsure']])+
+    '</div>';
+  },
+  stroke: function() {
+    return '<div class="dp"><div class="dt">Stroke / TBI - Listing 11.04 (CAL eligible)</div>'+
+    rpg('Type of brain injury?','dd_str_t',null,[['isch','Ischemic stroke'],['hem','Hemorrhagic stroke'],['tbi_s','Severe TBI'],['tbi_m','Moderate TBI'],['anox','Anoxic / Hypoxic brain injury']])+
+    rpg('Deficits at 3+ months post-event?','dd_str_d',null,[['sev','Severe - cannot communicate or ambulate'],['mod7','Moderate - significant daily limitations'],['impr','Improving but still limited'],['min','Minimal residual deficits']])+
+    '</div>';
+  },
+  pain: function() {
+    return '<div class="dp"><div class="dt">Chronic Pain Syndrome - RFC Analysis Required</div>'+
+    '<div class="qh">No Blue Book listing. SSA evaluates through RFC - what activities can still be performed.</div>'+
+    rpg('Pain supported by objective findings?','dd_pn_o',null,[['strong','Yes - strong (imaging, nerve studies, labs)'],['some','Some evidence'],['none','No objective findings']])+
+    rpg('Hours sit/stand before pain forces stop?','dd_pn_t',null,[['u1','Less than 1 hour'],['1to2','1-2 hours'],['2to4','2-4 hours'],['o4','More than 4 hours']])+
+    '</div>';
+  },
+  fibro: function() {
+    return '<div class="dp"><div class="dt">Fibromyalgia - SSR 12-2p (RFC-Based)</div>'+
+    rpg('Diagnosing provider?','dd_fb_dx',null,[['rheum','Rheumatologist'],['pcp','Primary care only'],['none_dx','No formal diagnosis']])+
+    rpg('ACR 2010/2016 criteria documented (WPI 7+, SS score 5+)?','dd_fb_cr',null,[['yes','Yes - fully documented'],['part','Partially documented'],['no','Not documented']])+
+    rck('Co-occurring symptoms?','dd_fb_co',[['ff','fat_fb','Chronic fatigue'],['fc','fog_fb','Cognitive fog / memory'],['fs','slp_fb','Sleep disturbance'],['fd','dep_fb','Depression / anxiety']])+
+    '</div>';
+  },
+  c_autism: function() {
+    return '<div class="dp"><div class="dt">Autism Spectrum Disorder - Listing 112.10</div>'+
+    rpg('DSM-5 severity level?','dd_au_l',null,[['l3','Level 3 - Requires very substantial support'],['l2','Level 2 - Requires substantial support'],['l1','Level 1 - Requires support']])+
+    rpg('Verbal communication?','dd_au_v',null,[['nonv','Nonverbal / very limited words'],['lim','Limited phrases / AAC device'],['func','Functional speech with deficits'],['near','Near-typical speech']])+
+    rpg('Age-appropriate independent daily living?','dd_au_a',null,[['none','Cannot perform age-appropriate ADLs'],['min','Minimal - full caregiver support'],['part','Partial - needs significant help'],['most','Mostly independent']])+
+    '</div>';
+  },
+  c_adhd: function() {
+    return '<div class="dp"><div class="dt">ADHD / ADD - Listing 112.11</div>'+
+    rpg('ADHD subtype?','dd_ad_t',null,[['comb','Combined (hyperactive + inattentive)'],['inat','Predominantly inattentive'],['hyp','Predominantly hyperactive']])+
+    rpg('Current academic performance?','dd_ad_s',null,[['fail','Failing / held back despite intervention'],['sig','Significantly below grade level'],['below','Below grade level'],['grade','At or near grade level']])+
+    rpg('Are medications controlling symptoms?','dd_ad_m',null,[['none','No medication tried'],['ineff','Tried - not effective'],['part','Partial control'],['ctrl','Well controlled']])+
+    '</div>';
+  },
+  c_id: function() {
+    return '<div class="dp"><div class="dt">Child Intellectual Disability - Listing 112.05</div>'+
+    rpg('Documented IQ or developmental testing?','dd_cid_iq','Listing 112.05B: IQ of 70 or below.',[['u60','IQ 60 or below / severe delay'],['6170','IQ 61-70 / moderate delay'],['7185','IQ 71-85 / mild delay'],['notest','No formal testing yet']])+
+    rpg('Adaptive functioning level?','dd_cid_ad',null,[['sev','Severe - highly dependent'],['mod','Moderate - needs help with most tasks'],['mild','Mild - some independence'],['border','Borderline - mostly independent']])+
+    '</div>';
+  },
+  c_cp: function() {
+    return '<div class="dp"><div class="dt">Cerebral Palsy - Listing 111.07</div>'+
+    rpg('Motor involvement?','dd_cp_m',null,[['quad','Quadriplegia'],['dip','Diplegia / paraplegia'],['hemi','Hemiplegia'],['mono','Monoplegia / mild']])+
+    rpg('Ambulation?','dd_cp_w',null,[['non','Non-ambulatory'],['asst','With assistive device'],['lim','Ambulatory but very limited'],['func','Functional ambulation']])+
+    rpg('Associated conditions?','dd_cp_a',null,[['multi','Multiple (seizures, intellectual, vision)'],['one','One associated impairment'],['none','None']])+
+    '</div>';
+  },
+  c_epil: function() {
+    return '<div class="dp"><div class="dt">Childhood Epilepsy - Listing 111.02</div>'+
+    rpg('Seizure type?','dd_ep_t',null,[['tc','Generalized tonic-clonic (grand mal)'],['abs','Absence seizures'],['focal','Focal / partial seizures'],['mix','Mixed types']])+
+    rpg('Seizure frequency despite medication?','dd_ep_f','Listing 111.02: tonic-clonic monthly or more, or focal weekly, despite 3+ months treatment.',[['mo_plus','Monthly or more (tonic-clonic)'],['wkly','Weekly (focal / absence)'],['occ','Every few months'],['ctrl','Mostly controlled']])+
+    '</div>';
+  },
+  c_cancer: function() {
+    return '<div class="dp"><div class="dt">Childhood Cancer - Listing 113.00 (CAL eligible)</div>'+
+    rpg('Cancer type?','dd_cca_t',null,[['brain_c','Brain / CNS Tumor'],['all','Leukemia (ALL)'],['lk_o','Leukemia (other)'],['lymp','Lymphoma'],['neuro_c','Neuroblastoma'],['wilms','Wilms Tumor'],['bone_c','Bone Cancer (Ewings, osteosarcoma)'],['other_cc','Other']])+
+    rpg('Stage / spread?','dd_cca_s',null,[['local','Localized (Stage I-II)'],['reg','Regional (Stage III)'],['meta','Metastatic / Stage IV'],['relap','Relapsed or refractory'],['unk','Unknown']])+
+    rpg('Current treatment?','dd_cca_tx',null,[['chemo_c','Active chemo / radiation'],['bmt','Bone marrow / stem cell transplant'],['pal_c','Palliative / hospice'],['rem_c','In remission'],['rec_c','Recurrent']])+
+    '</div>';
+  },
+  c_heart: function() {
+    return '<div class="dp"><div class="dt">Congenital Heart Disease - Listing 104.00</div>'+
+    rpg('Type?','dd_ch_t',null,[['cyan','Cyanotic congenital defect'],['non_cy','Non-cyanotic (ASD, VSD)'],['chf_c','Heart failure / cardiomyopathy'],['arr_c','Arrhythmia'],['other_ch','Other']])+
+    rpg('Surgical status?','dd_ch_s',null,[['unrep','Unrepaired defect'],['rep_lim','Repaired - significant limitations remain'],['rep_ok','Repaired with good function'],['await','Awaiting surgery']])+
+    '</div>';
+  },
+  c_resp: function() {
+    return '<div class="dp"><div class="dt">Childhood Respiratory - Listing 103.00</div>'+
+    rpg('Primary condition?','dd_cr_t',null,[['cf_c','Cystic Fibrosis'],['asth_c','Severe Persistent Asthma'],['bpd','Bronchopulmonary Dysplasia'],['other_cr','Other']])+
+    rpg('Hospitalizations for respiratory distress in past year?','dd_cr_h',null,[['p3','3 or more'],['p12','1-2'],['er_c','ER visits only'],['none_c','None']])+
+    '</div>';
+  },
+  c_mh: function() {
+    return '<div class="dp"><div class="dt">Childhood Mental Health - Listing 112.00</div>'+
+    '<div class="qh">Same Paragraph B standard: 1 extreme OR 2 marked domains required.</div>'+
+    mhTable('cmh_',[['und','Understand / Apply Info'],['int','Interact with Others'],['con','Concentrate / Maintain Pace'],['adp','Adapt / Manage Oneself']])+
+    rpg('Primary diagnosis?','dd_cmh_dx',null,[['mdd_c','Major Depression'],['anx_c','Anxiety / OAD'],['ptsd_c','PTSD / Trauma'],['bip_c','Bipolar Disorder'],['ocd_c','OCD'],['odd','ODD / Conduct Disorder']])+
+    '</div>';
+  },
+  c_msk: function() {
+    return '<div class="dp"><div class="dt">Childhood Musculoskeletal - Listing 101.00</div>'+
+    rpg('Type?','dd_cm_t',null,[['limb','Limb deficiency / amputation'],['def','Severe deformity / contracture'],['oi','Osteogenesis imperfecta'],['jra','Juvenile RA / arthritis'],['other_cm','Other']])+
+    rpg('Functional mobility?','dd_cm_m',null,[['non','Non-ambulatory'],['asst','With device / assistance'],['lim','Limited but functional'],['norm','Near-normal mobility']])+
+    '</div>';
+  },
+  c_kidney: function() {
+    return '<div class="dp"><div class="dt">Childhood Kidney Disease - Listing 106.00</div>'+
+    rpg('Renal status?','dd_ck_s',null,[['dial','On dialysis'],['ckd5','CKD Stage 4-5 (GFR below 30)'],['neph','Nephrotic syndrome - refractory'],['txp_c','Post-transplant']])+
+    rpg('Response to treatment?','dd_ck_r',null,[['none_k','Not responding'],['part_k','Partial response'],['good_k','Good / stable']])+
+    '</div>';
+  },
+  c_sickle: function() {
+    return '<div class="dp"><div class="dt">Sickle Cell Disease - Listing 107.05</div>'+
+    rpg('Type?','dd_sc_t',null,[['ss','Hemoglobin SS (most severe)'],['sc','Hemoglobin SC'],['s_beta','Sickle beta-thalassemia'],['other_sc','Other variant']])+
+    rpg('Crisis frequency in past year?','dd_sc_f',null,[['p3','3+ painful crises requiring IV treatment'],['p12','1-2 crises requiring treatment'],['rare','Rare crises'],['none','No recent crises']])+
+    '</div>';
+  },
+  c_prem: function() {
+    return '<div class="dp"><div class="dt">Low Birth Weight / Prematurity - Listing 100.04</div>'+
+    rpg('Gestational age at birth?','dd_pr_g',null,[['u28','Under 28 weeks'],['2831','28-31 weeks'],['3236','32-36 weeks'],['p37','37+ weeks (not premature)']])+
+    rpg('Birth weight?','dd_pr_w',null,[['u1200','Under 1,200g (2.6 lbs)'],['m1200','1,200-2,000g'],['o2000','Over 2,000g']])+
+    rpg('Ongoing impairments from prematurity?','dd_pr_o',null,[['multi','Multiple (lung, neuro, vision, development)'],['p12','One or two impairments'],['none','No significant impairments']])+
+    '</div>';
+  },
+  c_vision: function() {
+    return '<div class="dp"><div class="dt">Childhood Vision Loss - Listing 102.02</div>'+
+    rpg('Visual acuity in better eye?','dd_cv2_a','Same threshold: 20/200 or worse = legal blindness.',[['blind','20/200 or worse'],['low','20/100 - 20/200'],['mod8','20/50 - 20/100'],['better','Better than 20/50']])+
+    rpg('Visual field loss?','dd_cv2_f',null,[['sev','Severe (under 20 degrees)'],['mod9','Moderate'],['none','None']])+
+    '</div>';
+  },
+  c_hear: function() {
+    return '<div class="dp"><div class="dt">Childhood Hearing Loss - Listing 102.10</div>'+
+    rpg('Hearing level in better ear?','dd_ch2_l',null,[['prof','Profound (90 dB or above)'],['sev','Severe (71-90 dB)'],['mod10','Moderate (41-70 dB)'],['mild','Mild (under 40 dB)']])+
+    rpg('Cochlear implant?','dd_ch2_i',null,[['yes','Yes'],['no','No']])+
+    '</div>';
+  }
+};
+
+function buildDD() {
+  var sel = gc('conds');
+  var c = document.getElementById('dd_content');
+  if (!sel.length) { c.innerHTML = '<div class="qh">No conditions selected. Please go back.</div>'; return; }
+  c.innerHTML = sel.map(function(id) { return DDB[id] ? DDB[id]() : ''; }).join('');
+  document.querySelectorAll('[name="dd_nr_t"]').forEach(function(el) {
+    el.addEventListener('change', function() {
+      var sq = document.getElementById('szQ');
+      if (sq) sq.style.display = (el.value === 'epil' && el.checked) ? 'block' : 'none';
+    });
+  });
+}
+
+function go(from, to) {
+  if (to > from) { var e = valStep(from); if (e) { alert('Please answer all required questions.'); return; } }
+  if (to === 3 && from === 2) buildDD();
+  document.getElementById('step'+from).classList.remove('active');
+  document.getElementById('step'+to).classList.add('active');
+  for (var i = 1; i <= TOT; i++) {
+    var sc = document.getElementById('sc'+i);
+    if (i < to) { sc.className = 'sc done'; sc.innerHTML = '&#10003;'; }
+    else if (i === to) { sc.className = 'sc active'; sc.innerHTML = i; }
+    else { sc.className = 'sc'; sc.innerHTML = i; }
+    if (i < TOT) document.getElementById('sl'+i).className = i < to ? 'sli done' : 'sli';
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function valStep(step) {
+  if (step === 1) {
+    if (appType === 'adult') return !gv('age') || !gv('edu') || !gv('prog');
+    return !gv('cage') || !gv('cincome') || !gv('cschool');
+  }
+  if (step === 2) return !document.querySelector('[name="conds"]:checked') || !gv('dur') || !gv('sev');
+  if (step === 4 && appType === 'adult') return !gv('working') || !gv('credits') || !gv('wtype') || !gv('trans');
+  if (step === 5) return !gv('recs') || !gv('doc') || !gv('tx') || !gv('prior') || !gv('att');
+  return false;
+}
+
+function calc() {
+  if (valStep(5)) { alert('Please answer all required questions.'); return; }
+  var conds = gc('conds'), dur = gv('dur'), sev = gv('sev');
+  var recs = gv('recs'), doc = gv('doc'), tx = gv('tx'), prior = gv('prior'), att = gv('att');
+  var score = 35, factors = [], listings = [], calOk = false;
+
+  if (appType === 'child') {
+    score = scoreChild(factors, listings, conds, dur, sev, recs, doc, tx, prior, att);
+    calOk = listings.some(function(l){ return l.title && l.title.indexOf('CAL') >= 0; });
+  } else {
+    var r = scoreAdult(factors, listings, conds, dur, sev, recs, doc, tx, prior, att);
+    score = r.s; calOk = r.cal;
+  }
+  score = Math.max(3, Math.min(94, score));
+  window._score = score; window._isChild = appType === 'child';
+  showResults(score, factors, listings, calOk);
+}
+
+function lk(m, map) { return map[m] || map['_']; }
+
+function scoreAdult(factors, listings, conds, dur, sev, recs, doc, tx, prior, att) {
+  var score = 35, cal = false;
+  var age=gv('age'), edu=gv('edu'), prog=gv('prog'), working=gv('working'), credits=gv('credits'), wtype=gv('wtype'), trans=gv('trans');
+
+  var ageMap = {young:[0,25,'18-44: Most difficult age group','fnn'], mid:[8,45,'45-49: Approaching favorable range','fnu'], close:[15,60,'50-54: Grid rules often apply','fp'], approach:[20,72,'55-59: Strongly favorable','fp'], senior:[25,85,'60+: Most favorable category','fp']};
+  var ad = ageMap[age]||[0,25,'?','fnn']; score+=ad[0]; factors.push({n:'Age',p:ad[1],v:ad[2],d:ad[3]});
+
+  var eduMap = {none:[8,70,'Less education = more favorable','fp'], hs:[4,55,'Neutral impact','fnu'], some:[-2,40,'May reduce grid favorability','fnn'], college:[-5,30,'Higher education weighs against grid','fnn']};
+  var ed = eduMap[edu]||[0,50,'?','fnu']; score+=ed[0]; factors.push({n:'Education',p:ed[1],v:ed[2],d:ed[3]});
+
+  if(working==='above'){score-=40;factors.push({n:'SGA Earnings',p:5,v:'Likely disqualifying - exceeds $1,550/mo SGA',d:'fnn'});}
+  else if(working==='below'){score-=2;factors.push({n:'SGA Earnings',p:60,v:'Below SGA - acceptable',d:'fp'});}
+  else{score+=5;factors.push({n:'Not Working',p:75,v:'Supports disability claim',d:'fp'});}
+
+  if(prog==='ssdi'||prog==='both'){
+    var cm={none:[-20,10,'Insufficient credits - may not qualify','fnn'],few:[-8,40,'Borderline credits','fnn'],enough:[0,65,'Likely sufficient','fp'],plenty:[5,85,'Strong work history','fp']};
+    var cd=cm[credits]||[0,50,'?','fnu']; score+=cd[0]; factors.push({n:'Work Credits',p:cd[1],v:cd[2],d:cd[3]});
+  } else { factors.push({n:'SSI - No Credits Needed',p:60,v:'No work history required for SSI',d:'fnu'}); }
+
+  var durMap={u6:[-20,10,'12-month rule not met','fnn'],'6to12':[-5,45,'Must establish 12-month expectation','fnn'],o12:[5,65,'Meets duration requirement','fp'],o24:[10,80,'Long-term - favorable','fp']};
+  var dd=durMap[dur]||[0,50,'?','fnu']; score+=dd[0]; factors.push({n:'Duration',p:dd[1],v:dd[2],d:dd[3]});
+
+  var sevMap={mild:[-15,20,'Mild limitations rarely approved','fnn'],mod:[5,55,'Must prove inability to work','fnu'],severe:[18,80,'Severe - strongly favorable','fp']};
+  var sv=sevMap[sev]||[0,50,'?','fnu']; score+=sv[0]; factors.
